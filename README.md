@@ -1,65 +1,73 @@
 # Universe Sim
 
-A static WebGL simulation of the universe, scrubbable from the Big Bang (1e-43 s) to heat death (about 1e110 yr), and zoomable from the cosmic web down to the Solar System or the black hole Sgr A*. Each era has a plain-language explanation and paper citations. Phase 1 is read-only: no build step, no CDN, no external requests. Designed for a phone first (about 390 px wide, mid-range GPU), and it also runs on desktop.
+The whole universe in a browser tab, from 10⁻⁴³ seconds after the Big Bang to the heat death some 10¹⁰⁰ years from now. Drag the time scale to rewind or fast-forward, zoom from the cosmic web down to the Sun or the black hole at the centre of the Milky Way, and read what the research says about each era.
 
-## Run locally
+**Open it: https://aieatassam.github.io/universe-sim/**
 
-ES modules need HTTP, so opening `index.html` from disk will not work.
+![The Milky Way today](docs/screenshots/milky-way.jpg)
 
-```sh
-cd universe-sim
-python3 -m http.server 8000
-```
+## Travel through time
 
-Then open http://localhost:8000.
+The scale along the bottom is logarithmic, like a slide rule: every tick is ten times later than the one before. Dashed stretches mark eras where the physics is conjecture.
 
-## Enable GitHub Pages
+| | |
+|---|---|
+| ![Nucleosynthesis](docs/screenshots/nucleosynthesis.jpg) Two minutes in. The universe is a billion-kelvin plasma forging helium. | ![Recombination](docs/screenshots/recombination.jpg) 372,000 years. Atoms form and the glow that becomes the CMB is released. |
+| ![Cosmic dawn](docs/screenshots/cosmic-dawn.jpg) Cosmic dawn. The first stars light the densest knots of the web. | ![The cosmic web today](docs/screenshots/cosmic-web.jpg) Today. Gravity has pulled matter into filaments, walls and voids. |
+| ![Red giant Sun](docs/screenshots/red-giant-sun.jpg) 7.6 billion years from now. The Sun swells past the orbit of Venus. | ![Andromeda merger](docs/screenshots/andromeda-merger.jpg) The Milky Way and Andromeda as one galaxy, a merger that current data put at about even odds. |
+| ![Black hole era](docs/screenshots/black-hole-era.jpg) 10⁵² years. Nothing shines. Black holes slowly evaporate. | |
 
-Settings > Pages > Source: GitHub Actions. The workflow in `.github/workflows/pages.yml` deploys on every push to `main`, and can also be run manually from the Actions tab.
+## Zoom in on anything
+
+Pinch, scroll or use the scale on the right. Zooming in from the galaxy leads either to the Sun or to Sgr A*; switch between them at any time.
+
+| | |
+|---|---|
+| ![Local Group](docs/screenshots/local-group.jpg) The Local Group: the Milky Way, Andromeda and their satellites. | ![Solar System](docs/screenshots/solar-system.jpg) The Solar System, with the Kuiper belt and Oort cloud further out. |
+| ![Inner planets](docs/screenshots/inner-planets.jpg) The inner planets on their real orbits. | ![The Sun](docs/screenshots/sun.jpg) The Sun up close. |
+| ![Galactic centre](docs/screenshots/galactic-centre.jpg) The stars that orbit the galactic centre. | ![Sgr A*](docs/screenshots/black-hole.jpg) Sgr A*, with light bent around it by tracing photon paths through curved space. |
+
+## On a phone
+
+<p>
+<img src="docs/screenshots/milky-way-phone.jpg" width="24%" alt="Milky Way on a phone">
+<img src="docs/screenshots/inner-planets-phone.jpg" width="24%" alt="Inner planets on a phone">
+<img src="docs/screenshots/black-hole-phone.jpg" width="24%" alt="Black hole on a phone">
+<img src="docs/screenshots/explain-phone.jpg" width="24%" alt="Explain sheet on a phone">
+</p>
+
+## The research behind it
+
+Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, and the papers it rests on. There are 21 eras and 35 references. Among them:
+
+- Expansion history, ages and temperatures: Planck 2018 cosmological parameters.
+- The cosmic web: the Zel'dovich approximation (1970), driven by the growth of structure in the same model.
+- Earliest galaxy shown: MoM-z14 at redshift 14.44, 280 million years after the Big Bang (Naidu et al. 2026).
+- The Sun's death: Schröder and Smith (2008).
+- Milky Way and Andromeda: Sawala et al. (2025), who find close to a 50% chance of no merger in the next 10 billion years.
+- The far future: Dyson (1979), Adams and Laughlin (1997), Hawking (1974) and Page (1976).
+
+## What is real and what is not
+
+- Structure growth uses the Zel'dovich approximation, not a full N-body simulation, and the view is in comoving coordinates.
+- Beyond about a billion light-years the structure is stylised.
+- Orbits and rotation run at a watchable speed, not to scale with the timeline.
+- The merger shown is one of two roughly equally likely futures.
+- Proton decay has never been observed; its timescale here is a guess above the Super-Kamiokande limit.
+- The far future assumes dark energy is a cosmological constant. DESI's 2025 results hint that it may evolve, which would change everything after today.
+- Black hole lifetimes are order-of-magnitude.
+- Planets and stars are drawn larger than life at wide zoom.
 
 ## Controls
 
-- Timeline: drag the bottom scrubber (drag distance sets the change in log time; move the finger up for finer control). Tap a milestone tick to jump. "Now" returns to the present.
-- Play/pause, speed and direction (rewind or forward) sit beside the scrubber.
-- Zoom: pinch or wheel anywhere on the canvas. The right-hand rail has labelled stops and a focus toggle, Sun or Sgr A*.
-- Orbit: one-finger or mouse drag (with inertia). Double-tap resets the orientation.
-- "Explain" opens the era summary, details, facts, what you are seeing, references and the model notes.
-- Desktop keys: space play/pause, arrows scrub and zoom, N for now, 1 to 4 for zoom stops.
-- `#t=<logT>&s=<logScale>&f=<focus>` in the URL sets the state for sharing.
+| | Touch | Keyboard and mouse |
+|---|---|---|
+| Time | Drag the bottom scale, tap a milestone | Left and right arrows, Space to play, N for now |
+| Zoom | Pinch, or drag the right-hand scale | Scroll, up and down arrows, 1 to 5 |
+| Look around | Drag, double-tap to reset | Drag, double-click to reset |
 
-## File map
+## Next
 
-- `index.html`, `css/style.css`: shell markup and styling
-- `js/timeline.js`: shared time constants (seconds since the Big Bang); the single source of event times
-- `js/cosmology.js`: FLRW background from `params`, with precomputed scale-factor table
-- `js/eras.js`: eras, milestones and references
-- `js/main.js`: renderer, camera, crossfades, shared state, URL hash
-- `js/ui.js`: readouts, scrubber, zoom rail, explain sheet
-- `js/scenes/cosmicweb.js`: Zel'dovich-approximation large-scale structure
-- `js/scenes/galaxy.js`: Milky Way, Andromeda and Local Group
-- `js/scenes/solarsystem.js`: Sun, planets, belts, Oort cloud
-- `js/scenes/blackhole.js`: ray-marched Schwarzschild black hole
-- `tests/cosmology.test.mjs`: Node tests for the cosmology module
-- `vendor/three.module.min.js`, `vendor/THREE-LICENSE`: vendored three.js r170
-- `.github/workflows/pages.yml`: GitHub Pages deployment
+Altering the laws of physics: change the amount of dark matter, the strength of dark energy or other constants and watch a different universe unfold.
 
-## Model simplifications
-
-- Large-scale structure uses the Zel'dovich approximation, not an N-body simulation. Particle counts are small (60k to 150k).
-- The cosmic web is shown in comoving coordinates, so distances are not physical at every epoch.
-- Orbital and rotational speeds are decorative and are not the true speeds.
-- The Milky Way and Andromeda merger is shown on the branch that is roughly 50% likely (Sawala et al. 2025). The other outcome is not drawn.
-- Proton decay is hypothetical; the Super-Kamiokande limit is the only constraint.
-- The far future assumes a cosmological constant. DESI DR2 (2025) gives a 3.1 sigma preference for evolving dark energy, so the far-future history is model-dependent.
-- Inflation is schematic, with at least 60 e-folds, and its details are speculative.
-- Black hole growth from a seed is simplified. Hawking evaporation is a mass-scaling curve, not a full evolution.
-- Planet sizes are exaggerated at wide zoom and converge to true radii when zoomed in.
-- Planetary nebula and white-dwarf phases are schematic.
-
-## Phase 2 plan
-
-Let the user alter physical constants (H0, Om, Ob, Or, w0, wa, Tcmb0) through the `params` object. Everything physical already derives from `params`, so phase 2 is mainly a UI and a re-derivation of the expansion history table. Derived quantities (age, redshifts of recombination and equality) will be checked against the test thresholds after every change.
-
-## Licence
-
-three.js (r170) is vendored in `vendor/` under the MIT licence, copyright the three.js authors. The licence text is in `vendor/THREE-LICENSE`.
+three.js (MIT), Spectral and Archivo (SIL Open Font Licence) are included in `vendor/`.

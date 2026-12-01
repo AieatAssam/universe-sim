@@ -1,0 +1,969 @@
+// ui.js: DOM overlay for the Universe Sim shell.
+// The one bold element is the timeline: a logarithmic slide rule that slides under a fixed cursor.
+// Everything else is quiet text. main.js owns the state and rendering; this module reads state and
+// calls `actions`.
+import {
+  LOGT_MIN, LOGT_MAX, LOGT_NOW, T_NOW, T_FIRST_STARS, YEAR, AU, LY, rampLog,
+} from './timeline.js';
+
+export const SCALE_MIN = 10.6;
+export const SCALE_MAX = 27.0;
+const SPAN_S = SCALE_MAX - SCALE_MIN;
+const LOG_YEAR = Math.log10(YEAR);
+
+export const ZOOM_STOPS = {
+  sun: [
+    { label: 'Universe', s: 25.6 },
+    { label: 'Local Group', s: 22.8 },
+    { label: 'Milky Way', s: 21.5 },
+    { label: 'Solar System', s: 13.0 },
+    { label: 'Inner planets', s: 11.9 },
+  ],
+  sgra: [
+    { label: 'Universe', s: 25.6 },
+    { label: 'Local Group', s: 22.8 },
+    { label: 'Milky Way', s: 21.5 },
+    { label: 'Galactic centre', s: 15.2 },
+    { label: 'Event horizon', s: 11.4 },
+  ],
+};
+
+// Decades of log-time per second of wall clock.
+export const SPEEDS = [0.1, 0.5, 2.5];
+const SPEED_LABELS = ['Slow', 'Medium', 'Fast'];
+
+const SIMPLIFICATIONS = [
+  'The cosmic web uses the Zel’dovich approximation, which moves matter along straight lines scaled by the growth of structure. It is not an N-body simulation, so it gets the pattern of walls, filaments and voids right but blurs dense clumps.',
+  'The cosmic web is drawn in comoving coordinates: the expansion of space is divided out so the structure stays on screen. The readout gives the real redshift and the size of space.',
+  'Orbits, rotation and twinkling run at watchable speeds. They do not follow the time readout.',
+  'The Milky Way and Andromeda merger shown is one possible future. Sawala and colleagues (2025) put the chance of a merger within the next 10 billion years at about one half.',
+  'Proton decay has never been observed. The timescale used here is a guess bounded from below by Super-Kamiokande.',
+  'The far future assumes dark energy is a cosmological constant. DESI’s 2025 results hint that it may change over time, which would change everything after today.',
+  'Beyond about a billion light-years the structure is stylised: the pattern is statistically plausible but its voids are larger than real ones.',
+  'Planets and stars are drawn larger than life at wide zoom so you can see them, and shrink to their true sizes as you zoom in.',
+  'Every physical quantity comes from one set of parameters (Planck 2018), so the laws can be altered in a later version.',
+];
+
+/* ------------------------------------------------------------------ formatting */
+
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+  '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+const sup = (n) => String(n).replace(/[-0-9]/g, (c) => SUP[c]);
+const nf = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 3 });
+const nfInt = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+
+export function num(x) { return Number.isFinite(x) ? nf.format(x) : '-'; }
+
+// 10**L written as "5.4 × 10⁻⁴⁴" or "10²⁰", computed from the logarithm so it never overflows.
+export function sci(L) {
+  if (!Number.isFinite(L)) return '-';
+  if (Math.abs(L) >= 1e6) return `10 to the power ${L < 0 ? '−' : ''}${sci(Math.log10(Math.abs(L)))}`;
+  let e = Math.floor(L);
+  let m = Math.pow(10, L - e);
+  if (Number(m.toFixed(1)) >= 10) { m /= 10; e += 1; }
+  const ms = m.toFixed(1);
+  return ms === '1.0' ? `10${sup(e)}` : `${ms} × 10${sup(e)}`;
+}
+
+const unit = (v, one, many) => `${v} ${v === '1' ? one : many}`;
+
+// Years written for people: "380,000 years", "13.8 billion years", "10²⁰ years".
+function years(yr) {
+  if (yr < 1e6) return unit(num(yr), 'year', 'years');
+  if (yr < 1e9) return `${num(yr / 1e6)} million years`;
+  if (yr < 1e12) return `${num(yr / 1e9)} billion years`;
+  if (yr < 1e15) return `${num(yr / 1e12)} trillion years`;
+  return `${sci(Math.log10(yr))} years`;
+}
+
+export function formatTime(logT) {
+  const t = Math.pow(10, logT);
+  if (t < 1e-3) return `${sci(logT)} s`;
+  if (t < 1) return `${num(t * 1000)} ms`;
+  if (t < 60) return unit(num(t), 'second', 'seconds');
+  if (t < 3600) return unit(num(t / 60), 'minute', 'minutes');
+  if (t < 86400) return unit(num(t / 3600), 'hour', 'hours');
+  if (t < YEAR) return unit(num(t / 86400), 'day', 'days');
+  if (logT - LOG_YEAR >= 15) return `${sci(logT - LOG_YEAR)} years`;
+  return years(t / YEAR);
+}
+
+export function formatRelative(logT) {
+  const t = Math.pow(10, logT);
+  const d = t - T_NOW;
+  if (Math.abs(d) < 1e6 * YEAR) return 'The present';
+  if (t < 1e8 * YEAR || Math.abs(d) > 40e9 * YEAR) return '';
+  return d < 0 ? `${years(-d / YEAR)} ago` : `${years(d / YEAR)} from now`;
+}
+
+// Returns [label, value]. Far in the future redshift stops being useful, so we give the size of space.
+export function formatRedshift(cosmo) {
+  const L = cosmo && cosmo.logA;
+  if (!Number.isFinite(L)) return ['Redshift', '-'];
+  if (L < -3) return ['Redshift', sci(-L)];
+  if (L < 0.3) {
+    const z = Math.pow(10, -L) - 1;
+    if (Math.abs(z) < 0.005) return ['Redshift', '0'];
+    return ['Redshift', z < 10 ? z.toFixed(2) : nfInt.format(z)];
+  }
+  if (L < 6) return ['Size of space', `${num(Math.pow(10, L))} times today`];
+  return ['Size of space', `${sci(L)} times today`];
+}
+
+export function formatTemp(T) {
+  if (!Number.isFinite(T) || T <= 0) return '-';
+  if (T >= 1e6 || T < 0.01) return `${sci(Math.log10(T))} K`;
+  return `${T < 10 ? T.toFixed(3) : num(T)} K`;
+}
+
+export function formatLength(logM) {
+  const m = Math.pow(10, logM);
+  if (m < 1e9) return `${num(m / 1e3)} km`;
+  if (m < 0.2 * LY) return `${num(m / AU)} AU`;
+  const ly = m / LY;
+  if (ly < 1e6) return `${num(ly)} light-years`;
+  if (ly < 1e9) return `${num(ly / 1e6)} million light-years`;
+  return `${num(ly / 1e9)} billion light-years`;
+}
+
+// Numerals on the slide rule, in units a person reads.
+function ruleSecondsLabel(n) {
+  if (n === 0) return '1 s';
+  if (n === 3) return '17 min';
+  if (n === 6) return '12 days';
+  return `10${sup(n)} s`;
+}
+function ruleYearsLabel(n) {
+  if (n === 0) return '1 yr';
+  if (n === 3) return '1,000 yr';
+  if (n === 6) return '1 Myr';
+  if (n === 9) return '1 Gyr';
+  return `10${sup(n)} yr`;
+}
+
+/* ------------------------------------------------------------------ colour */
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const STARLIGHT = [0xbf, 0xd0, 0xff];
+const DEEP_RED = [150, 38, 26];
+
+// Approximate sRGB colour of a blackbody (Tanner Helland's fit), valid for 1000 to 40000 K.
+export function blackbody(T) {
+  const t = clamp(T, 1000, 40000) / 100;
+  const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  const g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+  return [clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255)];
+}
+
+// The colour of the sky: the radiation's blackbody colour while it glows, amber to deep red through
+// the dark ages, then pale starlight once the first stars switch on.
+export function skyColour(T, t) {
+  if (!(T > 0)) return STARLIGHT;
+  if (T >= 3000) return blackbody(T);
+  const k = clamp((Math.log10(3000) - Math.log10(T)) / (Math.log10(3000) - Math.log10(60)), 0, 1);
+  const glow = lerp3(blackbody(3000), DEEP_RED, k).map((c) => c * (1 - 0.4 * k));
+  return lerp3(glow, STARLIGHT, rampLog(t, T_FIRST_STARS * 0.5, T_FIRST_STARS * 1.6));
+}
+
+const INK = {
+  dark: { ink: '#ECE6D6', ink2: '#9A968B', hair: 'rgba(236,230,214,0.3)', halo: 'rgba(0,0,0,0.9)' },
+  bright: { ink: '#14120E', ink2: '#3E3A32', hair: 'rgba(20,18,14,0.4)', halo: 'rgba(255,250,240,0.85)' },
+};
+
+/* ------------------------------------------------------------------ helpers */
+
+const $ = (id) => document.getElementById(id);
+// Unicode superscript runs ("10⁻⁴³") are rendered as <sup> with ordinary digits: Spectral and
+// Archivo do not have every superscript glyph, and a fallback font in the middle of a number looks broken.
+const SUP_RUN = /[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207a\u207b]+/g;
+const UNSUP = Object.fromEntries(Object.entries(SUP).map(([k, v]) => [v, k]));
+UNSUP['\u207a'] = '+';
+UNSUP['\u207b'] = '\u2212'; // true minus sign
+function splitSup(s) {
+  const out = [];
+  let last = 0;
+  for (const m of s.matchAll(SUP_RUN)) {
+    if (m.index > last) out.push([s.slice(last, m.index), false]);
+    out.push([Array.from(m[0], (c) => UNSUP[c] || c).join(''), true]);
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push([s.slice(last), false]);
+  return out;
+}
+function fill(node, s) {
+  node.textContent = '';
+  for (const [txt, isSup] of splitSup(s)) {
+    if (isSup) { const e = document.createElement('sup'); e.textContent = txt; node.appendChild(e); } else node.appendChild(document.createTextNode(txt));
+  }
+}
+function setText(node, s) {
+  if (!node || node.__raw === s) return;
+  node.__raw = s;
+  fill(node, s);
+}
+function make(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) setText(n, String(text));
+  return n;
+}
+function sizeCanvas(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, c.clientWidth);
+  const h = Math.max(1, c.clientHeight);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+  }
+  return { w, h, dpr };
+}
+// Draw text centred on x, with superscript runs drawn smaller and raised.
+function fillSup(ctx, text, x, y, size) {
+  const parts = splitSup(text);
+  const widths = parts.map(([t, sup]) => { setFont(ctx, sup ? size * 0.72 : size); return ctx.measureText(t).width; });
+  let cx = x - widths.reduce((a, b) => a + b, 0) / 2;
+  const align = ctx.textAlign;
+  ctx.textAlign = 'left';
+  parts.forEach(([t, sup], i) => {
+    setFont(ctx, sup ? size * 0.72 : size);
+    ctx.fillText(t, cx, sup ? y - size * 0.42 : y);
+    cx += widths[i];
+  });
+  ctx.textAlign = align;
+  setFont(ctx, size);
+}
+function setFont(ctx, size, weight = 400) {
+  ctx.font = `${weight} ${size}px Archivo, system-ui, sans-serif`;
+  if ('fontStretch' in ctx) ctx.fontStretch = 'condensed';
+}
+
+/* ------------------------------------------------------------------ UI factory */
+
+export function createUI({ state, actions, reducedMotion = false }) {
+  const el = {
+    root: document.documentElement, body: document.body, hud: $('hud'), dock: $('dock'),
+    eraName: $('era-name'), tagline: $('era-tagline'),
+    time: $('ro-time'), rel: $('ro-rel'), zLabel: $('ro-z-label'), z: $('ro-z'), temp: $('ro-temp'), view: $('ro-scale'),
+    chips: $('chips'), hint: $('hint'), fatal: $('fatal'), labels: $('labels'),
+    scale: $('scale'), scaleCanvas: $('scale-canvas'),
+    rail: $('rail'), railStops: $('rail-stops'),
+    focusBtns: Array.from(document.querySelectorAll('#focus-toggle button')),
+    rev: $('btn-rev'), play: $('btn-play'), fwd: $('btn-fwd'), speed: $('btn-speed'), now: $('btn-now'), explain: $('btn-explain'),
+    sheet: $('sheet'), sheetHead: $('sheet-head'), sheetTitle: $('sheet-title'), sheetBody: $('sheet-body'),
+    sheetClose: $('sheet-close'), backdrop: $('sheet-backdrop'),
+  };
+
+  let milestones = [];
+  let eras = [];
+  let references = {};
+  let era = null;
+  let sceneId = 'galaxy';
+  let sceneName = '';
+  let speedIndex = 1;
+  let dir = 1;
+  let sheetOpen = false;
+  let sheetKey = '';
+  let renderedFocus = '';
+  let bright = false;
+  let ink = INK.dark;
+  let skyCss = '';
+  let fontsReady = false;
+  const chips = new Map();
+
+  /* ---- first-interaction hint */
+  function hideHint() { el.hint.hidden = true; }
+  for (const ev of ['pointerdown', 'keydown', 'wheel']) {
+    window.addEventListener(ev, hideHint, { capture: true, passive: true, once: true });
+  }
+
+  /* ---- status lines (errors, building) */
+  function chip(key, text, kind = 'info', detail = '') {
+    let n = chips.get(key);
+    if (!n) {
+      n = make('button', 'chip');
+      n.type = 'button';
+      chips.set(key, n);
+      el.chips.appendChild(n);
+      n.addEventListener('click', () => { if (n.dataset.kind === 'error') clearChip(key); });
+    }
+    n.dataset.kind = kind;
+    n.className = `chip ${kind}`;
+    n.title = detail ? `${detail}${kind === 'error' ? ' (tap to dismiss)' : ''}` : (kind === 'error' ? 'Tap to dismiss' : '');
+    setText(n, text);
+    lastHudH = -1;
+  }
+  function clearChip(key) {
+    const n = chips.get(key);
+    if (n) { n.remove(); chips.delete(key); lastHudH = -1; }
+  }
+  function showFatal(title, message) {
+    el.fatal.textContent = '';
+    const box = make('div');
+    box.appendChild(make('h2', null, title));
+    box.appendChild(make('p', null, message));
+    el.fatal.appendChild(box);
+    el.fatal.hidden = false;
+  }
+
+  /* ---- transport */
+  let glide = null; // target logT while gliding to a tapped milestone
+  let timeVel = 0;  // decades per second, slide-rule inertia
+  function stopTimeMotion() { glide = null; timeVel = 0; }
+
+  function applyRate() {
+    state.rate = dir * SPEEDS[speedIndex];
+    setText(el.speed, SPEED_LABELS[speedIndex]);
+    el.speed.setAttribute('aria-label', `Speed: ${SPEED_LABELS[speedIndex].toLowerCase()}`);
+    markDirection();
+  }
+  // Rewind / Forward read as active only while time is actually running that way.
+  function markDirection() {
+    el.rev.setAttribute('aria-pressed', String(state.playing && dir < 0));
+    el.fwd.setAttribute('aria-pressed', String(state.playing && dir > 0));
+  }
+  if (Number.isFinite(state.rate) && state.rate !== 0) {
+    dir = state.rate < 0 ? -1 : 1;
+    const i = SPEEDS.indexOf(Math.abs(state.rate));
+    if (i >= 0) speedIndex = i;
+  }
+  applyRate();
+  function playDir(d) {
+    stopTimeMotion();
+    if (state.playing && dir === d) { actions.setPlaying(false); return; }
+    dir = d;
+    applyRate();
+    actions.setPlaying(true);
+  }
+  el.rev.addEventListener('click', () => playDir(-1));
+  el.fwd.addEventListener('click', () => playDir(1));
+  el.play.addEventListener('click', () => { stopTimeMotion(); actions.setPlaying(!state.playing); });
+  el.speed.addEventListener('click', () => { speedIndex = (speedIndex + 1) % SPEEDS.length; applyRate(); });
+  el.now.addEventListener('click', () => glideTo(LOGT_NOW));
+
+  function glideTo(logT) {
+    timeVel = 0;
+    if (state.playing) actions.setPlaying(false);
+    if (reducedMotion) { glide = null; actions.setTime(logT); } else glide = clamp(logT, LOGT_MIN, LOGT_MAX);
+  }
+
+  /* ---- the slide rule */
+  const rule = { w: 1, h: 1, dpr: 1, ppd: 30, key: '' };
+  const ctx = el.scaleCanvas.getContext('2d');
+
+  function setMilestones(list) {
+    milestones = Array.isArray(list) ? list.filter((m) => Number.isFinite(m.logT)) : [];
+    rule.key = '';
+  }
+  function setEras(list) {
+    eras = Array.isArray(list) ? list : [];
+    rule.key = '';
+  }
+
+  // About 13 decades across a phone; more on wide screens so the whole span is reachable.
+  function decadesVisible(w) { return clamp(w / 30, 12, 36); }
+
+  function drawRule() {
+    const { w, h, dpr } = rule;
+    const key = `${state.logT.toFixed(5)}|${w}|${h}|${dpr}|${bright}|${skyCss}|${fontsReady}`;
+    if (key === rule.key) return;
+    rule.key = key;
+    const ppd = rule.ppd;
+    const cx = w / 2;
+    const X = (L) => cx + (L - state.logT) * ppd;
+    const lo = Math.max(LOGT_MIN, state.logT - cx / ppd - 1);
+    const hi = Math.min(LOGT_MAX, state.logT + cx / ppd + 1);
+    const base = 26;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.shadowColor = ink.halo;
+    ctx.shadowBlur = bright ? 6 : 4;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = ink.ink;
+
+    // Baseline, dashed where the era is conjecture.
+    const segs = eras.length ? eras : [{ logTStart: LOGT_MIN, logTEnd: LOGT_MAX, speculative: false }];
+    for (const e of segs) {
+      const a = Math.max(lo, e.logTStart);
+      const b = Math.min(hi, e.logTEnd);
+      if (b <= a) continue;
+      ctx.setLineDash(e.speculative ? [3, 4] : []);
+      ctx.beginPath();
+      ctx.moveTo(X(a), base + 0.5);
+      ctx.lineTo(X(b), base + 0.5);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // End stops.
+    for (const L of [LOGT_MIN, LOGT_MAX]) {
+      const x = Math.round(X(L)) + 0.5;
+      if (x < -2 || x > w + 2) continue;
+      ctx.beginPath(); ctx.moveTo(x, base - 8); ctx.lineTo(x, base + 14); ctx.stroke();
+    }
+
+    // Graduations: decades of seconds below a year, decades of years above. Taller every 3 decades.
+    setFont(ctx, 12);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const tick = (L, major, label) => {
+      if (L < LOGT_MIN - 1e-9 || L > LOGT_MAX + 1e-9) return;
+      const x = Math.round(X(L)) + 0.5;
+      ctx.strokeStyle = major ? ink.ink : ink.hair;
+      ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base + (major ? 11 : 5)); ctx.stroke();
+      if (label) { ctx.fillStyle = ink.ink2; fillSup(ctx, label, x, base + 26, 12); }
+    };
+    for (let n = Math.ceil(lo); n <= Math.min(Math.floor(hi), 7); n++) {
+      const major = n % 3 === 0;
+      tick(n, major, major ? ruleSecondsLabel(n) : '');
+    }
+    for (let n = Math.max(0, Math.ceil(lo - LOG_YEAR)); n + LOG_YEAR <= hi; n++) {
+      const major = n % 3 === 0;
+      tick(n + LOG_YEAR, major, major ? ruleYearsLabel(n) : '');
+    }
+
+    // Milestones engraved above the line. When labels collide, the one nearest the cursor wins.
+    setFont(ctx, 14, 500);
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = ink.ink;
+    const placed = [];
+    const vis = milestones
+      .map((m) => ({ m, x: X(m.logT) }))
+      .filter((o) => o.x > -80 && o.x < w + 80)
+      .sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx));
+    for (const o of vis) {
+      const x = Math.round(o.x) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, base - 6); ctx.lineTo(x, base); ctx.stroke();
+      const text = o.m.short || o.m.label || '';
+      const tw = ctx.measureText(text).width;
+      let left = clamp(o.x - tw / 2, 2, w - tw - 2);
+      // Do not let the cursor strike through a label: nudge it to the side it belongs on.
+      if (left < cx + 4 && left + tw > cx - 4) left = o.x >= cx ? cx + 5 : cx - 5 - tw;
+      if (placed.some((p) => left < p.r + 10 && left + tw > p.l - 10)) continue;
+      placed.push({ l: left, r: left + tw });
+      ctx.fillStyle = ink.ink;
+      ctx.fillText(text, left, base - 10);
+    }
+
+    // The fixed cursor.
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = skyCss || '#BFD0FF';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+  }
+
+  let ruleDrag = null;
+  el.scale.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || ruleDrag) return;
+    e.preventDefault();
+    el.scale.focus({ preventScroll: true });
+    el.scale.setPointerCapture(e.pointerId);
+    stopTimeMotion();
+    ruleDrag = { id: e.pointerId, x0: e.clientX, lastX: e.clientX, lastT: performance.now(), moved: false, vel: 0, wasPlaying: state.playing };
+  });
+  el.scale.addEventListener('pointermove', (e) => {
+    if (!ruleDrag || e.pointerId !== ruleDrag.id) return;
+    if (!ruleDrag.moved && Math.abs(e.clientX - ruleDrag.x0) > 5) {
+      ruleDrag.moved = true;
+      ruleDrag.lastX = e.clientX;
+      if (state.playing) actions.setPlaying(false);
+    }
+    if (!ruleDrag.moved) return;
+    const now = performance.now();
+    const dL = -(e.clientX - ruleDrag.lastX) / rule.ppd;
+    actions.setTime(state.logT + dL);
+    const dts = Math.max(1, now - ruleDrag.lastT) / 1000;
+    ruleDrag.vel = 0.6 * ruleDrag.vel + 0.4 * (dL / dts);
+    ruleDrag.lastX = e.clientX;
+    ruleDrag.lastT = now;
+  });
+  function endRule(e) {
+    if (!ruleDrag || e.pointerId !== ruleDrag.id) return;
+    const d = ruleDrag;
+    ruleDrag = null;
+    if (!d.moved) {
+      if (e.type !== 'pointerup') return;
+      const r = el.scaleCanvas.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      let best = null;
+      let bestD = 20;
+      for (const m of milestones) {
+        const dd = Math.abs(r.width / 2 + (m.logT - state.logT) * rule.ppd - x);
+        if (dd < bestD) { bestD = dd; best = m; }
+      }
+      glideTo(best ? best.logT : state.logT + (x - r.width / 2) / rule.ppd);
+      return;
+    }
+    if (d.wasPlaying) { actions.setPlaying(true); return; }
+    if (!reducedMotion && e.type === 'pointerup' && performance.now() - d.lastT < 80) timeVel = clamp(d.vel, -40, 40);
+  }
+  el.scale.addEventListener('pointerup', endRule);
+  el.scale.addEventListener('pointercancel', endRule);
+  el.scale.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    stopTimeMotion();
+    const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    actions.setTime(state.logT + (d * k) / rule.ppd);
+  }, { passive: false });
+  el.scale.addEventListener('keydown', (e) => {
+    if (e.key === 'Home') { e.preventDefault(); glideTo(LOGT_MIN); }
+    if (e.key === 'End') { e.preventDefault(); glideTo(LOGT_MAX); }
+  });
+
+  /* ---- zoom rail: the same graduated language, vertical, with a draggable index */
+  const railCtx = el.rail.getContext('2d');
+  const railBox = { w: 1, h: 1, dpr: 1, key: '' };
+  const RAIL_PAD = 8;
+  let railDrag = null;
+  let stopNodes = [];
+
+  function renderStops() {
+    renderedFocus = state.focus;
+    el.railStops.textContent = '';
+    stopNodes = [];
+    ZOOM_STOPS[state.focus].forEach((stop, i) => {
+      const b = make('button', 'stop', stop.label);
+      b.type = 'button';
+      b.style.top = `calc(${RAIL_PAD}px + (100% - ${2 * RAIL_PAD}px) * ${((SCALE_MAX - stop.s) / SPAN_S).toFixed(4)})`;
+      b.addEventListener('click', () => actions.zoomTo(stop.s));
+      el.railStops.appendChild(b);
+      stopNodes.push({ n: b, stop, i });
+    });
+    for (const b of el.focusBtns) b.setAttribute('aria-pressed', String(b.dataset.focus === state.focus));
+    railBox.key = '';
+    activeStop = -2;
+  }
+  for (const b of el.focusBtns) b.addEventListener('click', () => actions.setFocus(b.dataset.focus));
+
+  function drawRail() {
+    const { w, h, dpr } = railBox;
+    const key = `${state.logScale.toFixed(4)}|${w}|${h}|${dpr}|${bright}|${skyCss}`;
+    if (key === railBox.key) return;
+    railBox.key = key;
+    const Y = (s) => RAIL_PAD + ((SCALE_MAX - s) / SPAN_S) * (h - 2 * RAIL_PAD);
+    const x0 = w - 12;
+    railCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    railCtx.clearRect(0, 0, w, h);
+    railCtx.shadowColor = ink.halo;
+    railCtx.shadowBlur = bright ? 6 : 4;
+    railCtx.lineWidth = 1;
+    railCtx.strokeStyle = ink.ink;
+    railCtx.beginPath(); railCtx.moveTo(x0 + 0.5, Y(SCALE_MAX)); railCtx.lineTo(x0 + 0.5, Y(SCALE_MIN)); railCtx.stroke();
+    for (let n = Math.ceil(SCALE_MIN); n <= SCALE_MAX; n++) {
+      const y = Math.round(Y(n)) + 0.5;
+      const major = n % 3 === 0;
+      railCtx.strokeStyle = major ? ink.ink : ink.hair;
+      railCtx.beginPath(); railCtx.moveTo(x0 - (major ? 10 : 5), y); railCtx.lineTo(x0, y); railCtx.stroke();
+    }
+    railCtx.shadowBlur = 0;
+    railCtx.strokeStyle = skyCss || '#BFD0FF';
+    railCtx.lineWidth = 2;
+    const yi = Y(state.logScale);
+    railCtx.beginPath(); railCtx.moveTo(x0 - 18, yi); railCtx.lineTo(w, yi); railCtx.stroke();
+  }
+
+  el.rail.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || railDrag) return;
+    e.preventDefault();
+    el.rail.setPointerCapture(e.pointerId);
+    const r = el.rail.getBoundingClientRect();
+    railDrag = { id: e.pointerId, y0: e.clientY, lastY: e.clientY, moved: false, top: r.top, h: Math.max(1, r.height - 2 * RAIL_PAD) };
+  });
+  el.rail.addEventListener('pointermove', (e) => {
+    if (!railDrag || e.pointerId !== railDrag.id) return;
+    if (!railDrag.moved && Math.abs(e.clientY - railDrag.y0) > 5) { railDrag.moved = true; railDrag.lastY = e.clientY; }
+    if (!railDrag.moved) return;
+    actions.setScale(state.logScale - ((e.clientY - railDrag.lastY) / railDrag.h) * SPAN_S);
+    railDrag.lastY = e.clientY;
+  });
+  function endRail(e) {
+    if (!railDrag || e.pointerId !== railDrag.id) return;
+    const d = railDrag;
+    railDrag = null;
+    if (d.moved || e.type !== 'pointerup') return;
+    const s = SCALE_MAX - clamp((e.clientY - d.top - RAIL_PAD) / d.h, 0, 1) * SPAN_S;
+    let best = null;
+    let bestD = (22 / d.h) * SPAN_S;
+    for (const { stop } of stopNodes) {
+      const dd = Math.abs(stop.s - s);
+      if (dd < bestD) { bestD = dd; best = stop; }
+    }
+    actions.zoomTo(best ? best.s : s);
+  }
+  el.rail.addEventListener('pointerup', endRail);
+  el.rail.addEventListener('pointercancel', endRail);
+
+  /* ---- canvas gestures: orbit with inertia, pinch, wheel, double-tap reset */
+  const vel = { x: 0, y: 0 };
+  function attachCanvas(canvas) {
+    const pts = new Map();
+    let pinchD = 0;
+    let lastTap = { t: 0, x: 0, y: 0 };
+    let down = null;
+    const ORBIT = 0.006; // radians per CSS pixel
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+      vel.x = vel.y = 0;
+      actions.cancelZoomAnim();
+      if (pts.size === 1) down = { x: e.clientX, y: e.clientY, moved: false };
+      if (pts.size === 2) {
+        const [a, b] = Array.from(pts.values());
+        pinchD = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        if (down) down.moved = true;
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const now = performance.now();
+      const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
+      const dts = Math.max(1, now - p.t) / 1000;
+      p.x = e.clientX; p.y = e.clientY; p.t = now;
+      if (pts.size === 1) {
+        if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true;
+        actions.orbit(-dx * ORBIT, dy * ORBIT);
+        vel.x = 0.6 * vel.x + 0.4 * (-dx * ORBIT / dts);
+        vel.y = 0.6 * vel.y + 0.4 * (dy * ORBIT / dts);
+      } else if (pts.size === 2) {
+        const [a, b] = Array.from(pts.values());
+        const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        // Spreading fingers zooms in. Doubling the spread is about 0.9 decades.
+        actions.zoomBy(-3 * Math.log10(d / pinchD));
+        pinchD = d;
+      }
+    });
+    function end(e) {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const wasSingle = pts.size === 1;
+      pts.delete(e.pointerId);
+      if (!wasSingle) { vel.x = vel.y = 0; return; }
+      const now = performance.now();
+      if (down && !down.moved && e.type === 'pointerup') {
+        if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+          actions.resetOrbit();
+          lastTap.t = 0;
+        } else {
+          lastTap = { t: now, x: e.clientX, y: e.clientY };
+        }
+        vel.x = vel.y = 0;
+      } else if (reducedMotion || e.type === 'pointercancel' || now - p.t > 80) {
+        vel.x = vel.y = 0;
+      }
+      down = null;
+    }
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      actions.cancelZoomAnim();
+      const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      actions.zoomBy(e.deltaY * k * (e.ctrlKey ? 0.01 : 0.0015));
+    }, { passive: false });
+  }
+
+  /* ---- keyboard (desktop) */
+  window.addEventListener('keydown', (e) => {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'Escape') { if (sheetOpen) closeSheet(); return; }
+    if (sheetOpen) return;
+    const onButton = e.target && e.target.tagName === 'BUTTON';
+    const big = e.shiftKey ? 10 : 1;
+    switch (e.key) {
+      case ' ':
+        if (onButton) return;
+        e.preventDefault(); stopTimeMotion(); actions.setPlaying(!state.playing); break;
+      case 'ArrowLeft': e.preventDefault(); stopTimeMotion(); actions.setTime(state.logT - 0.1 * big); break;
+      case 'ArrowRight': e.preventDefault(); stopTimeMotion(); actions.setTime(state.logT + 0.1 * big); break;
+      case 'ArrowUp': e.preventDefault(); actions.cancelZoomAnim(); actions.zoomBy(-0.25 * (e.shiftKey ? 4 : 1)); break;
+      case 'ArrowDown': e.preventDefault(); actions.cancelZoomAnim(); actions.zoomBy(0.25 * (e.shiftKey ? 4 : 1)); break;
+      case 'n': case 'N': glideTo(LOGT_NOW); break;
+      case '1': case '2': case '3': case '4': case '5': {
+        const stop = ZOOM_STOPS[state.focus][Number(e.key) - 1];
+        if (stop) actions.zoomTo(stop.s);
+        break;
+      }
+      default: break;
+    }
+  });
+
+  /* ---- Explain sheet */
+  function buildSheet() {
+    const b = el.sheetBody;
+    b.textContent = '';
+    if (!era) return;
+    sheetKey = `${era.id}|${sceneId}`;
+    setText(el.sheetTitle, era.name || '');
+    if (era.summary) b.appendChild(make('p', 'lead', era.summary));
+    b.appendChild(make('p', 'when',
+      `From ${formatTime(Math.max(LOGT_MIN, era.logTStart))} to ${formatTime(Math.min(LOGT_MAX, era.logTEnd))} after the Big Bang.`));
+    if (era.speculative) {
+      const why = typeof era.speculative === 'string' ? era.speculative.replace(/\.$/, '') : 'the physics here is not established';
+      b.appendChild(make('p', 'conjecture',
+        `This stretch is conjecture (${why.charAt(0).toLowerCase()}${why.slice(1)}), so it is drawn dashed on the time scale.`));
+    }
+    const seeing = era.views && era.views[sceneId];
+    if (seeing) {
+      b.appendChild(make('h3', null, 'What you are seeing'));
+      b.appendChild(make('p', null, seeing));
+    }
+    if (Array.isArray(era.details) && era.details.length) {
+      b.appendChild(make('h3', null, 'More detail'));
+      for (const para of era.details) b.appendChild(make('p', null, para));
+    }
+    if (Array.isArray(era.facts) && era.facts.length) {
+      b.appendChild(make('h3', null, 'Key numbers'));
+      const table = make('table', 'facts');
+      const tb = make('tbody');
+      for (const f of era.facts) {
+        const tr = make('tr');
+        tr.appendChild(make('th', null, f.label));
+        tr.appendChild(make('td', null, f.value));
+        tb.appendChild(tr);
+      }
+      table.appendChild(tb);
+      b.appendChild(table);
+    }
+    const refs = (era.refs || []).map((id) => references[id]).filter(Boolean);
+    if (refs.length) {
+      b.appendChild(make('h3', null, 'Sources'));
+      const ol = make('ol', 'sources');
+      for (const r of refs) {
+        const li = make('li');
+        const lead = [r.authors && r.authors.replace(/\.$/, ''), r.year ? `(${r.year})` : ''].filter(Boolean).join(' ');
+        if (lead) li.appendChild(document.createTextNode(`${lead}. `));
+        const title = (r.title || '').replace(/\.$/, '');
+        if (r.url) {
+          const a = make('a', null, title || r.url);
+          a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+          li.appendChild(a);
+        } else {
+          li.appendChild(document.createTextNode(title));
+        }
+        li.appendChild(document.createTextNode(r.journal ? `. ${r.journal.replace(/\.$/, '')}.` : '.'));
+        ol.appendChild(li);
+      }
+      b.appendChild(ol);
+    }
+    b.appendChild(make('h3', null, 'What this model simplifies'));
+    const ul = make('ul', 'simplifies');
+    for (const s of SIMPLIFICATIONS) ul.appendChild(make('li', null, s));
+    b.appendChild(ul);
+  }
+  function openSheet() {
+    buildSheet();
+    el.sheetBody.scrollTop = 0;
+    sheetOpen = true;
+    el.sheet.classList.add('open');
+    el.sheet.setAttribute('aria-hidden', 'false');
+    el.backdrop.classList.add('open');
+    el.explain.setAttribute('aria-expanded', 'true');
+    el.sheetClose.focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    sheetOpen = false;
+    el.sheet.classList.remove('open');
+    el.sheet.setAttribute('aria-hidden', 'true');
+    el.backdrop.classList.remove('open');
+    el.sheet.style.transform = '';
+    el.explain.setAttribute('aria-expanded', 'false');
+    el.explain.focus({ preventScroll: true });
+  }
+  el.explain.addEventListener('click', () => (sheetOpen ? closeSheet() : openSheet()));
+  el.sheetClose.addEventListener('click', closeSheet);
+  el.backdrop.addEventListener('click', closeSheet);
+  let sheetDrag = null;
+  el.sheetHead.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    el.sheetHead.setPointerCapture(e.pointerId);
+    sheetDrag = { id: e.pointerId, y0: e.clientY, dy: 0 };
+    el.sheet.style.transition = 'none';
+  });
+  el.sheetHead.addEventListener('pointermove', (e) => {
+    if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
+    sheetDrag.dy = Math.max(0, e.clientY - sheetDrag.y0);
+    el.sheet.style.transform = `translateY(${sheetDrag.dy}px)`;
+  });
+  function endSheetDrag(e) {
+    if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
+    const dy = sheetDrag.dy;
+    sheetDrag = null;
+    el.sheet.style.transition = '';
+    el.sheet.style.transform = '';
+    if (dy > 70) closeSheet();
+  }
+  el.sheetHead.addEventListener('pointerup', endSheetDrag);
+  el.sheetHead.addEventListener('pointercancel', endSheetDrag);
+
+  /* ---- per-frame update */
+  let lastEraId = null;
+  let lastPlaying = null;
+  let activeStop = -2;
+  let lastHudH = -1;
+
+  // Keep the zoom rail between the readout block and the dock, whatever their heights.
+  function measureChrome() {
+    if (lastHudH >= 0) return;
+    lastHudH = Math.round(el.hud.getBoundingClientRect().bottom);
+    el.root.style.setProperty('--hud-bottom', `${lastHudH}px`);
+    el.root.style.setProperty('--dock-h', `${Math.round(el.dock.getBoundingClientRect().height)}px`);
+    sizeRail();
+  }
+
+  function update(info) {
+    era = info.era || era;
+    sceneId = info.sceneId || sceneId;
+    sceneName = info.sceneName || '';
+
+    // Colour: --sky follows the radiation temperature; ink flips on the white-hot early universe.
+    const T = state.cosmo && state.cosmo.Tcmb;
+    const isBright = !!info.bright;
+    if (isBright !== bright) {
+      bright = isBright;
+      ink = bright ? INK.bright : INK.dark;
+      el.body.toggleAttribute('data-bright', bright);
+    }
+    const sky = skyColour(T, state.t);
+    const s = bright ? sky.map((c) => c * 0.42) : sky;
+    const css = `rgb(${Math.round(s[0])}, ${Math.round(s[1])}, ${Math.round(s[2])})`;
+    if (css !== skyCss) { skyCss = css; el.root.style.setProperty('--sky', css); }
+
+    if (era && era.id !== lastEraId) {
+      lastEraId = era.id;
+      setText(el.eraName, era.name || '');
+      setText(el.tagline, era.tagline || '');
+      lastHudH = -1;
+    }
+    const timeStr = formatTime(state.logT);
+    setText(el.time, timeStr);
+    const rel = formatRelative(state.logT);
+    if (el.rel.__raw !== rel) { setText(el.rel, rel); el.rel.hidden = !rel; lastHudH = -1; }
+    const [zl, zv] = formatRedshift(state.cosmo);
+    setText(el.zLabel, zl);
+    setText(el.z, zv);
+    setText(el.temp, formatTemp(T));
+    const viewStr = formatLength(state.logScale);
+    setText(el.view, sceneName ? `${viewStr}, ${sceneName}` : viewStr);
+    el.scale.setAttribute('aria-valuetext', `${timeStr}${era ? `, ${era.name}` : ''}`);
+    el.rail.setAttribute('aria-valuetext', viewStr);
+
+    if (renderedFocus !== state.focus) renderStops();
+    measureChrome();
+    drawRule();
+    drawRail();
+
+    let ai = -1;
+    let best = 0.45;
+    for (const { stop, i } of stopNodes) {
+      const d = Math.abs(stop.s - state.logScale);
+      if (d < best) { best = d; ai = i; }
+    }
+    if (ai !== activeStop) {
+      activeStop = ai;
+      for (const n of stopNodes) {
+        if (n.i === ai) n.n.setAttribute('aria-current', 'true'); else n.n.removeAttribute('aria-current');
+      }
+    }
+
+    if (state.playing !== lastPlaying) {
+      lastPlaying = state.playing;
+      setText(el.play, state.playing ? 'Pause' : 'Play');
+      markDirection();
+    }
+
+    drawLabels(Array.isArray(info.labels) ? info.labels : []);
+
+    if (sheetOpen && era && `${era.id}|${sceneId}` !== sheetKey) {
+      const st = el.sheetBody.scrollTop;
+      const sameEra = sheetKey.split('|')[0] === era.id;
+      buildSheet();
+      if (sameEra) el.sheetBody.scrollTop = st;
+    }
+  }
+
+  /* ---- scene labels: priority wins, no overlaps, at most 8 */
+  const labelPool = [];
+  let labelKey = '';
+  function drawLabels(list) {
+    const key = list.map((L) => `${L.text}|${L.x.toFixed(0)}|${L.y.toFixed(0)}|${L.opacity.toFixed(2)}`).join(';');
+    if (key === labelKey) return;
+    labelKey = key;
+    const W = window.innerWidth;
+    const sorted = list.slice().sort((a, b) => b.priority - a.priority);
+    const placed = [];
+    // Keep clear of the readout block, the rail and the dock.
+    const hudB = lastHudH > 0 ? lastHudH : 0;
+    const dockT = window.innerHeight - (el.dock.offsetHeight || 0);
+    const railL = W - 150;
+    let used = 0;
+    for (const L of sorted) {
+      if (used >= 8) break;
+      const w = L.text.length * 6.6 + 14;
+      const r = { l: L.x - 1, r: L.x + w, t: L.y - 9, b: L.y + 9 };
+      if (r.r > W - 4 || r.t < hudB || r.b > dockT || (r.r > railL && r.t > hudB)) continue;
+      if (placed.some((p) => r.l < p.r && r.r > p.l && r.t < p.b && r.b > p.t)) continue;
+      placed.push(r);
+      let n = labelPool[used];
+      if (!n) { n = make('div', 'label3d'); labelPool.push(n); el.labels.appendChild(n); }
+      setText(n, L.text);
+      n.hidden = false;
+      n.style.opacity = clamp(L.opacity, 0, 1).toFixed(2);
+      n.style.transform = `translate(${L.x.toFixed(1)}px, ${(L.y - 9).toFixed(1)}px)`;
+      used++;
+    }
+    for (let i = used; i < labelPool.length; i++) labelPool[i].hidden = true;
+  }
+
+  /* ---- per-frame motion: orbit inertia, slide-rule inertia, glide to a milestone */
+  function tick(dt) {
+    if (state.playing) { glide = null; timeVel = 0; }
+    if (glide !== null) {
+      const n = state.logT + (glide - state.logT) * (1 - Math.exp(-dt * 6));
+      if (Math.abs(glide - n) < 0.002) { actions.setTime(glide); glide = null; } else actions.setTime(n);
+    } else if (timeVel !== 0) {
+      actions.setTime(state.logT + timeVel * dt);
+      timeVel *= Math.exp(-dt * 3);
+      if (Math.abs(timeVel) < 0.05 || state.logT <= LOGT_MIN || state.logT >= LOGT_MAX) timeVel = 0;
+    }
+    if (reducedMotion) return;
+    if (Math.abs(vel.x) < 1e-3 && Math.abs(vel.y) < 1e-3) return;
+    actions.orbit(vel.x * dt, vel.y * dt);
+    const k = Math.exp(-dt * 4);
+    vel.x *= k; vel.y *= k;
+  }
+
+  function sizeRail() {
+    Object.assign(railBox, sizeCanvas(el.rail));
+    railBox.key = '';
+  }
+  function layout() {
+    Object.assign(rule, sizeCanvas(el.scaleCanvas));
+    rule.ppd = rule.w / decadesVisible(rule.w);
+    rule.key = '';
+    lastHudH = -1;
+    sizeRail();
+  }
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { fontsReady = true; layout(); });
+  } else {
+    fontsReady = true;
+  }
+  renderStops();
+  layout();
+
+  return {
+    update, tick, layout, chip, clearChip, showFatal, attachCanvas,
+    setMilestones, setEras,
+    setReferences(r) { references = r || {}; },
+    stopInertia() { vel.x = vel.y = 0; },
+    get sheetOpen() { return sheetOpen; },
+  };
+}

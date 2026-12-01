@@ -1,0 +1,208 @@
+/* Universe Sim shell.
+   Grounded in printed star atlases, almanacs and slide rules. One bold element (the time scale);
+   everything else is quiet type on black. --sky is set every frame by js/ui.js from the colour of
+   the universe's radiation and is used only for the cursor, the active control and focus rings. */
+
+@font-face {
+  font-family: "Spectral"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../vendor/fonts/spectral-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Spectral"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url("../vendor/fonts/spectral-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Spectral"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("../vendor/fonts/spectral-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  src: url("../vendor/fonts/archivo-latin-standard-normal.woff2") format("woff2-variations"),
+       url("../vendor/fonts/archivo-latin-standard-normal.woff2") format("woff2");
+}
+
+:root {
+  --ink: #ECE6D6;
+  --ink-2: #9A968B;
+  --hair: rgba(236, 230, 214, 0.3);
+  --halo: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.85);
+  --sky: #BFD0FF;
+  --serif: "Spectral", Georgia, "Times New Roman", serif;
+  --sans: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Type scale: 12 / 14 / 16 / 21 / 28 / 37 */
+  --t12: 0.75rem; --t14: 0.875rem; --t16: 1rem; --t21: 1.3125rem; --t28: 1.75rem; --t37: 2.3125rem;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --edge: 16px;
+  --hud-bottom: 220px;
+  --dock-h: 150px;
+  --dur: 240ms;
+}
+/* The white-hot early universe: dark ink so text stays legible. */
+body[data-bright] {
+  --ink: #14120E;
+  --ink-2: #3E3A32;
+  --hair: rgba(20, 18, 14, 0.4);
+  --halo: 0 0 2px rgba(255, 250, 240, 0.9), 0 0 8px rgba(255, 250, 240, 0.8);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; background: #000; color: var(--ink);
+  font-family: var(--sans); font-size: 16px; line-height: 1.35;
+  overflow: hidden; overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none;
+}
+[hidden] { display: none !important; }
+sup { font-size: 0.72em; line-height: 0; vertical-align: 0.42em; }
+
+button {
+  font: inherit; font-family: var(--sans); font-stretch: 87.5%; font-size: var(--t16);
+  color: var(--ink); background: none; border: 0; border-radius: 0; margin: 0;
+  min-height: 44px; min-width: 44px; padding: 0 6px; cursor: pointer; touch-action: manipulation;
+  text-shadow: var(--halo);
+  text-decoration-line: none; text-decoration-color: var(--sky); text-decoration-thickness: 2px; text-underline-offset: 6px;
+}
+button[aria-pressed="true"], button[aria-current="true"], button[aria-expanded="true"] { text-decoration-line: underline; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#gl:active { cursor: grabbing; }
+
+/* Scene labels: small condensed text with a thin leader tick */
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.label3d {
+  position: absolute; left: 0; top: 0; padding-left: 10px; font-size: var(--t12); font-stretch: 75%;
+  line-height: 18px; color: var(--ink); text-shadow: var(--halo); white-space: nowrap; will-change: transform;
+}
+.label3d::before { content: ""; position: absolute; left: 0; top: 50%; width: 7px; height: 1px; background: var(--ink); opacity: 0.7; }
+
+/* Readout block, top left */
+#hud {
+  position: fixed; top: 0; left: 0; pointer-events: none; text-shadow: var(--halo);
+  padding: calc(var(--sat) + 14px) var(--edge) 0 calc(var(--sal) + var(--edge));
+  max-width: min(100%, 34rem);
+}
+#era-name {
+  margin: 0; font-family: var(--serif); font-weight: 600; font-size: var(--t28); line-height: 1.08;
+  letter-spacing: -0.005em; padding-right: 8px;
+}
+#era-tagline { margin: 4px 0 10px; font-family: var(--serif); font-style: italic; font-size: var(--t16); line-height: 1.3; color: var(--ink-2); }
+#readout { border-collapse: collapse; font-size: var(--t14); font-stretch: 75%; font-variant-numeric: tabular-nums; }
+#readout th { text-align: left; font-weight: 400; color: var(--ink-2); padding: 1px 14px 1px 0; vertical-align: top; white-space: nowrap; }
+#readout td { padding: 1px 0; vertical-align: top; }
+#ro-rel { display: block; color: var(--ink-2); }
+
+#chips { display: flex; flex-direction: column; align-items: flex-start; margin-top: 6px; }
+.chip {
+  pointer-events: auto; min-height: 32px; padding: 0; text-align: left; font-size: var(--t14);
+  color: var(--ink-2); font-style: normal;
+}
+.chip.error { color: var(--ink); }
+
+/* Zoom rule, right edge, between the readout block and the dock */
+#zoom {
+  position: fixed; right: calc(var(--sar) + 4px);
+  top: calc(var(--hud-bottom) + 8px); bottom: calc(var(--dock-h) + 4px);
+  display: flex; flex-direction: column; align-items: flex-end; pointer-events: none;
+}
+#focus-toggle { display: flex; pointer-events: auto; }
+#focus-toggle button { font-size: var(--t14); padding: 0 8px; }
+#rail-wrap { position: relative; flex: 1; width: 48px; min-height: 120px; }
+#rail { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: auto; touch-action: none; cursor: ns-resize; }
+#rail-stops { position: absolute; top: 0; bottom: 0; right: 30px; width: 0; pointer-events: none; }
+.stop {
+  position: absolute; right: 0; transform: translateY(-50%);
+  min-height: 32px; min-width: 0; padding: 0 6px; white-space: nowrap; font-size: var(--t14);
+  color: var(--ink-2); pointer-events: auto;
+}
+.stop[aria-current="true"] { color: var(--ink); }
+
+/* Dock: controls and the slide rule */
+#dock {
+  position: fixed; left: 0; right: 0; bottom: 0; touch-action: manipulation;
+  padding: 0 calc(var(--sar) + var(--edge) - 6px) calc(var(--sab) + 6px) calc(var(--sal) + var(--edge) - 6px);
+}
+#hint { margin: 0 0 2px 6px; font-size: var(--t14); color: var(--ink-2); text-shadow: var(--halo); }
+#controls { display: flex; align-items: center; flex-wrap: nowrap; }
+#controls .gap { flex: 1; }
+#btn-play { min-width: 52px; }
+#btn-speed { min-width: 62px; }
+#scale { position: relative; height: 66px; margin: 0 calc(6px - var(--edge)); touch-action: none; cursor: ew-resize; }
+#scale-canvas { display: block; width: 100%; height: 100%; }
+#scale:focus-visible { outline-offset: -2px; }
+
+/* Explain sheet */
+#sheet-backdrop { position: fixed; inset: 0; pointer-events: none; }
+#sheet-backdrop.open { pointer-events: auto; }
+#sheet {
+  /* Always dark ink on black, whatever the scene is doing. */
+  --ink: #ECE6D6; --ink-2: #9A968B; --hair: rgba(236, 230, 214, 0.3);
+  position: fixed; left: 0; right: 0; bottom: 0; height: 70vh; height: 70dvh;
+  max-height: calc(100% - var(--sat) - 24px);
+  display: flex; flex-direction: column; background: #000; color: var(--ink);
+  border-top: 1px solid var(--hair);
+  transform: translateY(100%); visibility: hidden;
+  transition: transform var(--dur) ease-out, visibility 0s linear var(--dur);
+  user-select: text; -webkit-user-select: text;
+}
+#sheet.open { transform: none; visibility: visible; transition: transform var(--dur) ease-out; }
+#sheet button { text-shadow: none; }
+#sheet-head {
+  display: flex; align-items: flex-start; gap: 12px; touch-action: none; cursor: grab;
+  padding: 14px calc(var(--sar) + var(--edge) - 6px) 6px calc(var(--sal) + var(--edge));
+}
+#sheet-title { flex: 1; margin: 6px 0 0; font-family: var(--serif); font-weight: 600; font-size: var(--t28); line-height: 1.1; }
+#sheet-body {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 4px calc(var(--sar) + var(--edge)) calc(var(--sab) + 32px) calc(var(--sal) + var(--edge));
+  font-family: var(--serif); font-size: var(--t16); line-height: 1.55;
+}
+#sheet-body > * { max-width: 66ch; }
+#sheet-body p { margin: 0 0 12px; }
+#sheet-body .lead { font-size: var(--t21); line-height: 1.4; }
+#sheet-body .when, #sheet-body .conjecture { color: var(--ink-2); }
+#sheet-body h3 { margin: 26px 0 8px; font-family: var(--serif); font-weight: 600; font-size: var(--t21); line-height: 1.2; }
+#sheet-body a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 3px; }
+#sheet-body a:hover { text-decoration-color: var(--ink); }
+.facts { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: var(--t14); }
+.facts th, .facts td { text-align: left; vertical-align: top; padding: 6px 0; border-top: 1px solid var(--hair); }
+.facts tr:last-child th, .facts tr:last-child td { border-bottom: 1px solid var(--hair); }
+.facts th { font-weight: 400; color: var(--ink-2); padding-right: 16px; width: 45%; }
+.facts td { font-stretch: 75%; font-variant-numeric: tabular-nums; font-size: var(--t16); }
+.sources { margin: 0; padding-left: 2em; }
+.sources li { margin-bottom: 8px; padding-left: 0.25em; }
+.simplifies { margin: 0; padding-left: 1.2em; }
+.simplifies li { margin-bottom: 8px; }
+
+/* Fatal fallback */
+#fatal, #noscript {
+  position: fixed; inset: 0; display: flex; align-items: flex-start; background: #000; color: var(--ink);
+  padding: calc(var(--sat) + 48px) calc(var(--sar) + 24px) 24px calc(var(--sal) + 24px);
+  font-family: var(--serif); font-size: var(--t16); line-height: 1.55;
+}
+#fatal > div { max-width: 36rem; }
+#fatal h2 { font-weight: 600; font-size: var(--t28); line-height: 1.1; margin: 0 0 10px; }
+#fatal p { color: var(--ink-2); margin: 0; }
+
+@media (max-width: 370px) {
+  :root { --edge: 12px; }
+  button { padding: 0 4px; }
+  #btn-speed { min-width: 54px; }
+}
+@media (min-width: 760px) {
+  :root { --edge: 28px; }
+  #era-name { font-size: var(--t37); }
+  #readout { font-size: var(--t16); }
+  #controls { justify-content: flex-start; }
+  #controls .gap { flex: 0 0 24px; }
+  #sheet { right: auto; width: min(100%, 44rem); border-right: 1px solid var(--hair); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}

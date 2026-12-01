@@ -1,0 +1,42 @@
+<!doctype html><meta charset=utf-8><title>scene harness</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}#e{position:fixed;left:4px;top:4px;color:#f66;font:12px sans-serif;white-space:pre-wrap}</style>
+<canvas id=c></canvas><div id=e></div>
+<script type=module>
+import * as THREE from '../vendor/three.module.min.js';
+import { Cosmology, DEFAULT_PARAMS } from '../js/cosmology.js';
+const E = m => { document.getElementById('e').textContent += m + '\n'; console.error(m); };
+const files = { cosmicweb:'cosmicweb', galaxy:'galaxy', solar:'solarsystem', blackhole:'blackhole' };
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+const pr = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); renderer.autoClear = false;
+const cosmology = new Cosmology(DEFAULT_PARAMS);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1000);
+const scenes = {};
+const state = { logT: 17.6386, t: 0, logScale: 21.6, focus: 'sun', playing: false, rate: 0.5, cosmo: null, params: DEFAULT_PARAMS, realTime: 0 };
+const ss = (a, b, x) => { const c = Math.min(1, Math.max(0, (x - a) / (b - a))); return c * c * (3 - 2 * c); };
+function opac(id, s, f) {
+  if (id === 'cosmicweb') return ss(23.2, 23.8, s);
+  if (id === 'galaxy') return (1 - ss(23.2, 23.8, s) * 0 ) * ss(17.6, 18.2, s) * (s > 23.8 ? 1 : 1) * (s >= 23.2 ? ss(23.2,23.8,s)*0+1 : 1);
+  const o = 1 - ss(17.6, 18.2, s); return (id === 'solar') === (f === 'sun') ? o : 0;
+}
+window.__h = { state, scenes, set(t, s, f) { state.logT = t; state.logScale = s; state.focus = f; } };
+let last = performance.now(), az = 0.6, el = 0.45;
+async function frame(now) {
+  const dt = (now - last) / 1000; last = now; state.realTime += dt; state.t = 10 ** state.logT; state.cosmo = cosmology.snapshot(state.t);
+  renderer.setRenderTarget(null); renderer.clear();
+  for (const id of ['cosmicweb', 'galaxy', 'solar', 'blackhole']) {
+    const o = opac(id, state.logScale, state.focus); if (o <= 0.001) continue;
+    if (!scenes[id]) { try { const M = (await import('../js/scenes/' + files[id] + '.js')).default; scenes[id] = new M({ THREE, renderer, params: DEFAULT_PARAMS, cosmology, isMobile: true }); } catch (e) { E(id + ' construct: ' + (e.stack || e)); scenes[id] = { dead: true }; } }
+    const sc = scenes[id]; if (sc.dead) continue;
+    try {
+      const unit = sc.constructor.unit, w = 10 ** state.logScale / unit, d = w / (2 * Math.tan(25 * Math.PI / 180));
+      const off = sc.focusOffset ? sc.focusOffset(state) : new THREE.Vector3();
+      camera.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az)).add(off);
+      camera.near = d / 1000; camera.far = d * 1000; camera.aspect = innerWidth / innerHeight; camera.lookAt(off); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+      sc.update(state, { opacity: o, camera, widthUnits: w, dt, aspect: camera.aspect, pixelRatio: pr, height: innerHeight * pr });
+      renderer.clearDepth(); renderer.render(sc.scene, camera);
+    } catch (e) { E(id + ' update: ' + (e.stack || e)); sc.dead = true; }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
