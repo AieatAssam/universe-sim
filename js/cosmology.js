@@ -4,7 +4,7 @@
 //   H(a)^2 = H0^2 [ Or g(a) a^-4 + Om a^-3 + ODE(a) ],   ODE(1) = OL = 1 - Om - Or.
 // The Friedmann equation is integrated numerically in ln a from the end of inflation to a = e^12,
 // continued analytically into the far future, and preceded by a schematic inflation segment.
-// Every number is derived from the `params` object so constants can be altered later (phase 2).
+// Every number is derived from the `params` object rather than hard-coded.
 //
 // Simplifications (stated honestly):
 // - Early-universe radiation uses an approximate step model of the effective relativistic degrees
@@ -85,7 +85,7 @@ export class Cosmology {
   constructor(params = DEFAULT_PARAMS) {
     const p = { ...DEFAULT_PARAMS, ...params };
     this.params = p;
-    // Guard against values that would break the logarithms (phase 2 sliders).
+    // Guard against values that would break the logarithms.
     this.Om = Math.max(p.Om, 1e-8);
     this.Or = Math.max(p.Or, 1e-12);
     this.OL = Math.max(1 - this.Om - this.Or, 0); // negative Lambda (recollapse) is not modelled

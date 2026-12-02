@@ -66,8 +66,4 @@ Tap **Explain** in any era for a plain-language account, the key numbers, what y
 | Zoom | Pinch, or drag the right-hand scale | Scroll, up and down arrows, 1 to 5 |
 | Look around | Drag, double-tap to reset | Drag, double-click to reset |
 
-## Next
-
-Altering the laws of physics: change the amount of dark matter, the strength of dark energy or other constants and watch a different universe unfold.
-
 three.js (MIT), Spectral and Archivo (SIL Open Font Licence) are included in `vendor/`.

@@ -41,7 +41,7 @@ const SIMPLIFICATIONS = [
   'The far future assumes dark energy is a cosmological constant. DESI’s 2025 results hint that it may change over time, which would change everything after today.',
   'Beyond about a billion light-years the structure is stylised: the pattern is statistically plausible but its voids are larger than real ones.',
   'Planets and stars are drawn larger than life at wide zoom so you can see them, and shrink to their true sizes as you zoom in.',
-  'Every physical quantity comes from one set of parameters (Planck 2018), so the laws can be altered in a later version.',
+  'Every physical quantity comes from one set of parameters (Planck 2018).',
 ];
 
 /* ------------------------------------------------------------------ formatting */
