@@ -210,3 +210,7 @@ Each NED redshift in `cosmicweb.js` was converted to comoving distance with `js/
 ## Sgr A* re-check (December 2026)
 
 From GRAVITY 2022 (M = 4.297e6 Msun, R0 = 8277 pc) with CODATA 2018 G and c: r_s = 1.269e10 m = 0.0848 AU = 10.25 micro-arcsec; shadow 3 sqrt(3) r_s = 53.3 micro-arcsec. All match the code comments (verified). S2 now uses the GRAVITY 2022 elements (a 0.12495", e 0.88441, i 134.70, node 228.19, argp 66.25) in place of Gillessen 2017; period 16.04 yr from Kepler's third law (corrected).
+
+## Galaxy re-check (December 2026)
+
+M31 timing orbit recomputed from the code's own inputs (r = 761 kpc, Li et al. 2021; eta = 4.1; age 13.787 Gyr, Planck 2018): semi-major axis 483 kpc, first passage in 3.83 Gyr (van der Marel et al. 2012: 3.87 Gyr), approach speed 88 km/s against the measured 109 km/s. This matches the disclosed approximation in galaxy.js ("~3.8 Gyr", "~90 km/s") (verified).
