@@ -116,8 +116,8 @@ Result is `verified`, `corrected: old -> new`, or `illustrative (disclosed in Ex
 | "Kuiper belt" label at 44 AU | NASA Science, Kuiper Belt facts | `https://science.nasa.gov/solar-system/kuiper-belt/facts/` ("inner edge ... about 30 AU", "main region ... ends around 50 AU", classical KBOs "between about 40 and 50 AU") | verified |
 | "Oort cloud" label at 30,000 AU (cloud drawn 2,000 to 100,000 AU) | NASA Science, Oort Cloud facts | `https://science.nasa.gov/solar-system/oort-cloud/facts/` ("inner edge ... between 2,000 and 5,000 AU ... outer edge ... between 10,000 and 100,000 AU") | verified |
 | "Planetary nebula" label | jacob2013, gesicki2018 | ledger late | verified |
-| NEAR_STARS positions (12 systems) | RECONS 100 nearest (http://www.recons.org/TOP100.posted.htm; http only, so not in REFERENCES, see note below) | fetched; every RA and Dec compared after sexagesimal conversion: all agree to 0.01 h / 0.01 deg | verified |
-| NEAR_STARS distances = 3.2616 / parallax | RECONS | same page: Proxima 0.76885", Alpha Cen 0.74723", Barnard 0.54551", Wolf 359 0.41910", Lalande 21185 0.39325", Sirius 0.38002", L726-8 0.37370", Ross 154 0.33722", eps Eri 0.31122", Procyon 0.28517", 61 Cyg 0.28608", tau Cet 0.27397" | corrected: Alpha Centauri 4.37 -> 4.36 ly (3.2616/0.74723 = 4.365); the other 11 verified |
+| NEAR_STARS positions (12 systems) | gaia2023, vanleeuwen2007 | ESA Gaia archive TAP (https://gea.esac.esa.int/tap-server/tap/sync), gaiadr3.gaia_source and public.hipparcos_newreduction, queried Dec 2026; RA/Dec agree with the drawn J2000 values to 0.1 deg (Gaia epoch J2016) | verified |
+| NEAR_STARS distances = 3261.56 / parallax (mas) | gaia2023, vanleeuwen2007 | Gaia DR3: Proxima 768.07, Barnard 546.98, Wolf 359 415.18, Lalande 392.75, BL Cet 373.84, Ross 154 336.03, 61 Cyg A 286.01. Hipparcos new reduction: Alpha Cen A 754.81, Sirius 379.21, Eps Eri 310.94, Procyon 284.56, Tau Cet 273.96 | verified |
 | NEAR_STARS colour temperatures | Mamajek table | `https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt` (G2V 5770, M5V 3060, M3.5V 3270, M5.5V 2930, M2V 3560, A1V 9300, K2V 5100, F5V 6550, K5V 4440, G8V 5480 / G9V 5380) | verified |
 | "Alpha Centauri" label, star sizes and brightness | design | | illustrative (disclosed in Explain: "The nearest stars around the Sun are drawn with illustrative sizes and brightness") |
 
@@ -191,10 +191,7 @@ illustrative; debated giant structures at illustrative sky positions); galaxy (M
 side; the name Milkomeda from Cox and Loeb 2008); solar (nearest stars drawn with illustrative sizes and
 brightness).
 
-Note on RECONS: the nearest-star list is served only over http (the https host and a web-archive copy did not
-answer), and REFERENCES requires https links, so it stays cited in the code comment above NEAR_STARS and in this
-ledger. The Explain sheet makes no numerical claim about those stars; it only discloses that their sizes and
-brightness are illustrative.
+Note on nearest stars: the earlier RECONS (http only) source was replaced by Gaia DR3 and the Hipparcos new reduction, both served over https.
 
 Nothing in scope is left unverified.
 
@@ -202,5 +199,5 @@ Nothing in scope is left unverified.
 
 | Claim | Source | Verified at | Result |
 |---|---|---|---|
-| Nearest stars at measured positions and distances | recons2012 | http://www.recons.org/TOP100.posted.htm (fetched; the server offers only http) | verified |
+| Nearest stars at measured positions and distances | gaia2023, vanleeuwen2007 | https://arxiv.org/abs/2208.00211 ; https://arxiv.org/abs/0708.1752 (titles checked via the arXiv API) | verified |
 | Star colours from mean temperature per spectral type | pecaut2013 | https://arxiv.org/abs/1307.2657 (title and authors); https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt (table fetched) | verified |
