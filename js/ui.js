@@ -792,6 +792,17 @@ export function createUI({ state, actions, reducedMotion = false }) {
       });
       src.appendChild(document.createTextNode('.'));
       b.appendChild(src);
+      if (Array.isArray(body.sources) && body.sources.length) {
+        const more = make('p', 'when', `About ${body.name}: `);
+        body.sources.forEach((r, k) => {
+          if (k) more.appendChild(document.createTextNode(', '));
+          const a = make('a', null, r.label);
+          a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+          more.appendChild(a);
+        });
+        more.appendChild(document.createTextNode('.'));
+        b.appendChild(more);
+      }
     }
     if (Array.isArray(era.details) && era.details.length) {
       b.appendChild(make('h3', null, 'More detail'));
