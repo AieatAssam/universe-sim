@@ -40,7 +40,8 @@ const beat = (id, label, t0, t1, dwell, where = null) => ({ id, label, a: L(t0),
 // time (the multipliers and +/- offsets below) and the dwell seconds are presentation choices, not data: a
 // window only says for how long playback lingers. Literal windows: e+ e- annihilation dwells over 0.3-12 s (the
 // process runs from ~1 s to a few minutes); Snowball Earth spans 740-600 million years ago to cover the Sturtian
-// (~717-660 Ma) and Marinoan (~650-635 Ma) glaciations (approximate dates); the oceans are lost gradually to a
+// (717 to 659 Ma) and Marinoan (about 645 to 635 Ma) glaciations (Hoffman et al. 2017, Science Advances 3,
+// e1600983, https://doi.org/10.1126/sciadv.1600983); the oceans are lost gradually to a
 // moist greenhouse from ~1.1 Gyr hence (they do not literally boil at that date).
 export const BEATS = [
   beat('inflation', 'Inflation, then the hot Big Bang', T_INFLATION_START * 0.3, T_INFLATION_END * 30, 12),

@@ -33,8 +33,8 @@ The view starts on Earth. Its face follows what geology records: a molten surfac
 
 | | |
 |---|---|
-| ![Moon-forming impact](docs/screenshots/moon-impact.jpg) 4.51 billion years ago. Debris from a giant impact gathers into the Moon. | ![Snowball Earth](docs/screenshots/snowball-earth.jpg) 680 million years ago. Ice reaches the tropics. |
-| ![Earth and Moon](docs/screenshots/earth-moon.jpg) Earth and Moon today, to scale. | ![Dry Earth](docs/screenshots/dry-earth.jpg) Two billion years from now. The oceans have gone. |
+| ![Moon-forming impact](docs/screenshots/moon-impact.jpg) 4.51 billion years ago. Debris from a giant impact gathers into the Moon. | ![Snowball Earth](docs/screenshots/snowball-earth.jpg) 680 million years ago, during the Sturtian glaciation (717 to 659 million years ago). Ice reaches the tropics. |
+| ![Earth and Moon](docs/screenshots/earth-moon.jpg) Earth and Moon today, to scale. | ![Dry Earth](docs/screenshots/dry-earth.jpg) Two billion years from now, under a brighter Sun. The oceans are shown gone; climate models put their loss between about 1 and 2 billion years from now. |
 
 ## The death of the Sun
 
@@ -76,7 +76,7 @@ Zoomed all the way out, the simulation shows the whole observable universe with 
 
 ## The research behind it
 
-Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 99 references. Among them:
+Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 107 references. Among them:
 
 - Expansion history, ages, temperatures and horizons: Planck 2018, with the size of space at each era derived from it.
 - The Hubble tension: 67.4 km/s/Mpc from Planck, 73.0 from SH0ES (Riess et al. 2022), 70.4 from the Chicago-Carnegie programme with Hubble and JWST (Freedman et al. 2025).
@@ -86,7 +86,7 @@ Tap **Explain** in any era for a plain-language account, the key numbers, what y
 - The nearby universe: Laniakea (Tully et al. 2014), the South Pole Wall (Pomarède et al. 2020), Quipu (Böhringer et al. 2025).
 - Sgr A*: the Event Horizon Telescope image (2022) and magnetic fields (2024); its mass from GRAVITY (2022).
 - The gravitational-wave background: NANOGrav 15-year data (2023).
-- The Moon's age (Barboni et al. 2017) and the argument over the age of Saturn's rings (Iess et al. 2019; Kempf et al. 2023; Crida et al. 2019; Hyodo et al. 2024).
+- Snowball Earth: Hoffman et al. (1998, 2017). The Moon's age (Barboni et al. 2017) and the argument over the age of Saturn's rings (Iess et al. 2019; Kempf et al. 2023; Crida et al. 2019; Hyodo et al. 2024).
 - The Sun's death: Schröder and Smith (2008); when Earth loses its oceans: Sackmann et al. (1993), Wolf and Toon (2015); whether the Sun makes a planetary nebula: Gesicki et al. (2018).
 - Milky Way and Andromeda: Sawala et al. (2025), who find close to a 50% chance of no merger in the next 10 billion years.
 - The far future: Dyson (1979), Adams and Laughlin (1997), Hawking (1974), Page (1976), and the Super-Kamiokande limit on proton decay.

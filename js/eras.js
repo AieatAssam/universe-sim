@@ -1,7 +1,7 @@
 // Eras, milestones and references for the explanatory text layer.
 // Numbers quoted here come from the cited papers, or are derived from the Planck 2018 parameters
-// with js/cosmology.js (marked "derived"). Where we were not certain of a paper's identifier,
-// the link is an ADS title search rather than a guessed ID.
+// with js/cosmology.js (marked "derived"). Every link is an arXiv abstract, a DOI, an ADS bibcode or an
+// agency page that was fetched and checked against the title and authors; none is a title search.
 // Each era also lists its `liberties`: what the picture draws differently from reality. Keep that list honest
 // whenever a scene changes.
 
@@ -13,9 +13,6 @@ import {
   T_LOCAL_GROUP_ISOLATED,
   T_STELLIFEROUS_END, T_PROTON_DECAY_START, T_PROTON_DECAY_END, T_SGRA_EVAPORATED, T_DARK_ERA,
 } from './timeline.js';
-
-// ADS title search, used where we would otherwise have to guess an arXiv number or DOI.
-const ads = (title) => 'https://ui.adsabs.harvard.edu/search/q=' + encodeURIComponent(`title:"${title}"`);
 
 export const REFERENCES = {
   // ---- record quasar, Milky Way, Local Group and Galactic Centre (each identifier fetched and checked)
@@ -289,6 +286,32 @@ export const REFERENCES = {
   wolf2015: { authors: 'Wolf, E. T., Toon, O. B.', year: 2015,
     title: 'The evolution of habitable climates under the brightening Sun',
     journal: 'J. Geophys. Res. Atmospheres 120, 5775', url: 'https://doi.org/10.1002/2015JD023302' },
+  // ---- added in the December 2026 source check (abstract or full text of each read at the link or its DOI)
+  diachille2010: { authors: 'Di Achille, G., Hynek, B. M.', year: 2010,
+    title: 'Ancient ocean on Mars supported by global distribution of deltas and valleys',
+    journal: 'Nature Geoscience 3, 459', url: 'https://doi.org/10.1038/ngeo891' },
+  su2010: { authors: 'Su, M., Slatyer, T. R., Finkbeiner, D. P.', year: 2010,
+    title: 'Giant Gamma-ray Bubbles from Fermi-LAT: AGN Activity or Bipolar Galactic Wind?',
+    journal: 'ApJ 724, 1044', url: 'https://arxiv.org/abs/1005.5480' },
+  inayoshi2020: { authors: 'Inayoshi, K., Visbal, E., Haiman, Z.', year: 2020,
+    title: 'The Assembly of the First Massive Black Holes', journal: 'ARA&A 58, 27',
+    url: 'https://arxiv.org/abs/1911.05791' },
+  schiavi2020: { authors: 'Schiavi, R., Capuzzo-Dolcetta, R., Arca-Sedda, M., Spera, M.', year: 2020,
+    title: 'Future merger of the Milky Way with the Andromeda galaxy and the fate of their supermassive black holes',
+    journal: 'A&A 642, A30', url: 'https://arxiv.org/abs/2102.10938' },
+  hoffman2017: { authors: 'Hoffman, P. F., et al.', year: 2017,
+    title: 'Snowball Earth climate dynamics and Cryogenian geology-geobiology',
+    journal: 'Science Advances 3, e1600983', url: 'https://doi.org/10.1126/sciadv.1600983' },
+  salmon2012: { authors: 'Salmon, J., Canup, R. M.', year: 2012,
+    title: 'Lunar accretion from a Roche-interior fluid disk', journal: 'ApJ 760, 83',
+    url: 'https://arxiv.org/abs/1210.0932' },
+  dauphas2011: { authors: 'Dauphas, N., Pourmand, A.', year: 2011,
+    title: 'Hf-W-Th evidence for rapid growth of Mars and its status as a planetary embryo',
+    journal: 'Nature 473, 489', url: 'https://doi.org/10.1038/nature10077' },
+  llr1994: { authors: 'Lunar and Planetary Institute (reproduced by NASA Goddard Space Flight Center)', year: 1994,
+    title: "Measuring the Moon's Distance: Apollo Laser Ranging Experiments Yield Results",
+    journal: 'LPI Bulletin 72; NASA web page, read December 2026',
+    url: 'https://eclipse.gsfc.nasa.gov/SEhelp/ApolloLaser.html' },
   nasamoons2026: { authors: 'NASA Science', year: 2026,
     title: 'Saturn: Moons (with sister pages for Jupiter, Uranus and Neptune)', journal: 'NASA web page, read December 2026',
     url: 'https://science.nasa.gov/saturn/moons/' },
@@ -565,9 +588,9 @@ export const ERAS = [
       cosmicweb: 'The densest knots of the web light up first, bluish white. The edge of the observable universe is much closer than it is today, because light has had little time to travel.',
       galaxy: 'Small clumps of young blue stars form in the gathering cloud.',
       solar: 'No Sun yet; distant first stars may glow far away.',
-      blackhole: 'No supermassive black hole yet; seeds may be forming in the first galaxies.',
+      blackhole: 'No supermassive black hole is drawn yet. The seeds of such black holes may be forming now, some of them left behind by the first stars (Inayoshi and colleagues 2020).',
     },
-    refs: ['bromm2013', 'naidu2025', 'carniani2024', 'schouws2025', 'planck2018'],
+    refs: ['bromm2013', 'naidu2025', 'carniani2024', 'schouws2025', 'planck2018', 'inayoshi2020'],
     liberties: [
       'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart.',
       'The first stars are far too small to see at this scale; whole regions are lit instead.',
@@ -595,9 +618,9 @@ export const ERAS = [
       cosmicweb: 'Filaments and nodes glow brighter as galaxies multiply along them.',
       galaxy: 'A puffy, irregular young Milky Way of blue stars starts to settle.',
       solar: 'No Sun yet; the Milky Way\'s first generations of stars are forming far away.',
-      blackhole: 'A young black hole grows at the heart of the forming galaxy (simplified).',
+      blackhole: 'A young black hole is drawn growing at the heart of the forming galaxy. This is a schematic: early black holes grew by swallowing gas and by mergers (Inayoshi and colleagues 2020), but the growth history of Sgr A* itself has not been measured.',
     },
-    refs: ['planck2018', 'bosman2022', 'xiang2022'],
+    refs: ['planck2018', 'bosman2022', 'xiang2022', 'inayoshi2020'],
     liberties: [
       'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart.',
       'Ionised bubbles are not drawn; only the galaxies that make them.',
@@ -626,9 +649,9 @@ export const ERAS = [
       cosmicweb: 'The cosmic web at its brightest: glowing filaments around dark voids.',
       galaxy: 'The Milky Way\'s disk and spiral arms assemble from a puffy cloud of young stars.',
       solar: 'No Sun yet; the gas that will form it is still part of the galactic disk.',
-      blackhole: 'Sgr A* is feeding on gas, shown with a bright disk (simplified).',
+      blackhole: 'Sgr A* is drawn feeding on gas, with a bright disk. This is a schematic: across the universe black holes grew fastest around the peak of star formation (Madau and Dickinson 2014), but the history of Sgr A* itself has not been measured.',
     },
-    refs: ['madau2014', 'springel2005', 'zeldovich1970', 'nanograv2023'],
+    refs: ['madau2014', 'springel2005', 'zeldovich1970', 'nanograv2023', 'xiang2022'],
     liberties: [
       'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart.',
       'The Milky Way’s growth is a smooth artist’s model; its real history of mergers is not shown.',
@@ -643,13 +666,14 @@ export const ERAS = [
     summary: 'The Sun and planets form 4.567 billion years ago. About a billion years later dark energy overtakes matter and the expansion of the universe starts to speed up.',
     details: [
       'The oldest solids in meteorites date the birth of the Solar System to 4,567 million years ago. Earth took shape over the following tens of millions of years.',
-      'A body about the mass of Mars struck the young Earth, and the Moon gathered from the debris (Canup and Asphaug 2001). Zircons in Apollo 14 samples show the Moon had formed by 4.51 billion years ago, within about 60 million years of the Solar System\'s birth. The Moon formed far closer than it is now and has been receding ever since; laser ranging shows it retreating 3.8 cm a year today.',
+      'A body about the size of Mars struck the young Earth near the end of its growth, and the Moon gathered from the debris (Canup and Asphaug 2001; Dauphas and Pourmand 2011). Zircons in Apollo 14 samples show the Moon had formed by 4.51 billion years ago, within about 60 million years of the Solar System\'s birth. The Moon formed far closer than it is now, in simulations at about four Earth radii (Salmon and Canup 2012), and has been receding ever since; laser ranging shows it retreating about 3.8 cm a year today.',
       'Saturn\'s rings may be far younger than Saturn. Cassini found them light and clean. Their low mass suggests an age of 10 to 100 million years (Iess and colleagues 2019), and the rate at which dust falls on them gives no more than 100 to 400 million years (Kempf and colleagues 2023). Others reply that rings can look young while being old (Crida and colleagues 2019), and that impacting dust may not stick to ring ice at all (Hyodo and colleagues 2024). The simulation follows the young-ring view and lets them appear between 400 and 100 million years ago.',
       'In the Planck 2018 model dark energy began to dominate at redshift about 0.3, roughly 10 billion years after the Big Bang, and the expansion has been accelerating since redshift about 0.6. The acceleration was discovered in 1998-1999 using distant supernovae (Riess and colleagues; Perlmutter and colleagues).',
     ],
     facts: [
       { label: 'Age of the Solar System', value: '4.567 Gyr' },
       { label: 'Moon formed', value: 'By 4.51 billion years ago' },
+      { label: 'Snowball Earth glaciations', value: '717 to 659 and about 645 to 635 million years ago' },
       { label: 'Age of Saturn\'s rings', value: '10 to 400 Myr, or billions of years (debated)' },
       { label: 'Dark energy overtakes matter', value: 'z ≈ 0.3 (derived)' },
       { label: 'Acceleration begins', value: 'z ≈ 0.6 (derived)' },
@@ -657,12 +681,12 @@ export const ERAS = [
     ],
     views: {
       cosmicweb: 'The web is largely in place; structure grows more slowly as expansion speeds up.',
-      galaxy: 'A mature barred spiral; a small ring marks where the Sun forms in an outer arm.',
-      solar: 'A disc of gas and dust around the young Sun clears into planets. Zoom in on Earth to watch it change: a molten surface, the Moon-forming impact and its ring of debris, the first oceans by about 4.4 billion years ago, an orange organic haze, global ice ages, and finally green land and city lights. Early Mars is drawn with a northern ocean, which is possible but not established. The continents are today\'s map bent out of shape, not a reconstruction of where they really were.',
-      blackhole: 'Sgr A* has reached roughly its present mass and is becoming quieter.',
+      galaxy: 'A mature barred spiral. A small ring marks the Sun, drawn at its present distance of 8.2 kiloparsecs from the centre; where in the disk it really formed is not known.',
+      solar: 'A disc of gas and dust around the young Sun clears into planets. Zoom in on Earth to watch it change: a molten surface, the Moon-forming impact and its ring of debris, the first oceans by about 4.4 billion years ago, an orange organic haze, global ice ages, and finally green land and city lights. Early Mars is drawn with a northern ocean, proposed from the pattern of ancient deltas and valleys (Di Achille and Hynek 2010) but not established. The continents are today\'s map bent out of shape, not a reconstruction of where they really were.',
+      blackhole: 'Sgr A* is drawn at its present mass with a fading disk. This is a schematic: its growth history has not been measured.',
     },
-    refs: ['connelly2012', 'canup2001', 'barboni2017', 'dickey1994', 'wilde2001', 'arney2017', 'hoffman1998',
-      'iess2019', 'kempf2023', 'crida2019', 'hyodo2024', 'planck2018', 'riess1998', 'perlmutter1999'],
+    refs: ['connelly2012', 'canup2001', 'dauphas2011', 'barboni2017', 'salmon2012', 'dickey1994', 'llr1994', 'wilde2001', 'arney2017',
+      'hoffman1998', 'hoffman2017', 'diachille2010', 'blandhawthorn2016', 'iess2019', 'kempf2023', 'crida2019', 'hyodo2024', 'planck2018', 'riess1998', 'perlmutter1999'],
     liberties: [
       'Orbits and spins run at a watchable speed, not at the pace of the time readout. Moons keep their true period ratios.',
       'Planets, moons and stars are drawn larger than life at wide zoom. They shrink to true size as you zoom in.',
@@ -693,10 +717,10 @@ export const ERAS = [
       cosmicweb: 'The universe today with the expansion divided out, all at one moment. Named clusters, walls and voids surround us. Four spheres are drawn: the edge of the observable universe at 46 billion light years; just inside it the shell the CMB comes from; the Hubble sphere, beyond which space recedes faster than light; and the event horizon at about 16.6 billion light years, beyond which nothing that happens now will ever be seen from here. Markers show record-distance galaxies where they are now, not where their light left them.',
       galaxy: 'The Milky Way now, with Andromeda about 760 kpc (2.5 million light years) away and approaching.',
       solar: 'The Solar System as it is now. Planets, large moons, Ceres and Pluto wear real spacecraft maps, and patches no spacecraft has photographed are left blank. Small moons are drawn as swarms; the number of points is illustrative. NASA counted 115 moons for Jupiter and 293 for Saturn in 2026, with 29 for Uranus and 16 for Neptune, and more are found every year. Sizes are exaggerated at wide zoom and true close up. Run forward a little: at the measured rate Saturn\'s rings rain away in about 300 million years, and Phobos spirals in and breaks up 20 to 40 million years from now.',
-      blackhole: 'Sgr A* today: a quiet black hole with a faint disk, lensing the stars behind it.',
+      blackhole: 'Sgr A* today: a quiet black hole with a faint disk, lensing the stars behind it. It was not always so quiet. The Fermi bubbles, two lobes of gamma rays reaching 50 degrees above and below the Galactic centre, were most likely blown by an outburst there within the last 10 million years or so, from the black hole or from a burst of star formation (Su and colleagues 2010).',
     },
     refs: ['planck2018', 'riess2022', 'freedman2025', 'desi2025', 'davis2004', 'hogg2005', 'tully2014', 'pomarede2020', 'boehringer2025',
-      'eht2022', 'eht2024', 'gravity2022', 'sawala2025', 'nasamoons2026', 'odonoghue2019', 'black2015', 'fixsen2009'],
+      'eht2022', 'eht2024', 'gravity2022', 'su2010', 'li2021', 'vandermarel2012', 'sawala2025', 'nasamoons2026', 'odonoghue2019', 'black2015', 'fixsen2009'],
     liberties: [
       'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart. It shows every place at the same moment, which no telescope can do.',
       'Planets, moons and stars are drawn larger than life at wide zoom. Orbits and spins run at a watchable speed, not at the pace of the time readout.',
@@ -710,7 +734,7 @@ export const ERAS = [
     tagline: 'A red giant Sun, and a merger that may not happen',
     summary: 'The brightening Sun makes Earth uninhabitable within one to two billion years, swells into a red giant that probably swallows Earth, and ends as a white dwarf. A Milky Way-Andromeda merger in this time is only about a 50% chance.',
     details: [
-      'The Sun brightens by about 1% every 110 million years. In about 1.1 billion years it is 10% brighter, and in simple one-dimensional climate models Earth\'s oceans then begin to be lost to space; by about 3.5 billion years it is 40% brighter and a runaway greenhouse leaves the planet scorched (Sackmann and colleagues 1993). Three-dimensional models are more forgiving: Wolf and Toon (2015) find serious water loss only once the Sun is 19% brighter, about 2 billion years from now. Neptune\'s moon Triton, which orbits backwards, spirals inwards and is torn apart after about 3.6 billion years (Chyba and colleagues 1989).',
+      'The Sun brightens by about 1% every 110 million years. In about 1.1 billion years it is 10% brighter, and in simple one-dimensional climate models Earth\'s oceans then begin to be lost to space; by about 3.5 billion years it is 40% brighter and a runaway greenhouse leaves the planet scorched (Sackmann and colleagues 1993). Three-dimensional models are more forgiving: Wolf and Toon (2015) find serious water loss only once the Sun is 19% brighter, about 2 billion years from now. Neptune\'s moon Triton, which orbits backwards, spirals inwards and in about 3.6 billion years reaches the distance at which Neptune\'s tides would tear it apart (Chyba and colleagues 1989).',
       'Schröder and Smith (2008) follow the Sun\'s death in stages. It leaves the main sequence in about 5.4 billion years and climbs the red giant branch, reaching 256 times its present radius (1.2 AU) and 2,730 times its present brightness 7.59 billion years from now. It has lost a third of its mass by then, so the planets\' orbits widen, yet Mercury, Venus and most likely Earth are swallowed. Helium then ignites in a flash hidden in the core, and the Sun shrinks to a steady orange giant about 11 times its present radius for roughly 100 million years.',
       'When the helium runs low the Sun swells a second time, to about 149 times its present radius, pulsing as helium ignites in bursts. It blows off its outer layers and the hot core is left as a white dwarf of 0.54 solar masses, about 1.4 times as wide as Earth (from the mass-radius relation of Nauenberg 1972). Schröder and Smith concluded that the Sun would not make a regular planetary nebula; newer models predict that it will light up a rather faint one (Gesicki and colleagues 2018), which is what is drawn.',
       'A head-on Milky Way-Andromeda collision was long thought certain. Sawala and colleagues (2025), including the effects of M33 and the Large Magellanic Cloud and current measurement errors, find only about a 50% chance of a merger within 10 billion years. Where the galaxies do merge, the typical time is about 8 billion years from now. The simulation shows the merging branch; the other half of outcomes have no merger in that time.',
@@ -727,9 +751,9 @@ export const ERAS = [
       cosmicweb: 'Distant structure no longer grows and begins to slip away as expansion accelerates.',
       galaxy: 'On the branch shown, Andromeda and the Milky Way spiral together into one elliptical galaxy (about 50% likely).',
       solar: 'Playback slows here so that each stage can be watched. Earth dries out and browns. The Sun swells and reddens, swallowing Mercury, Venus and Earth while the outer orbits widen; it shrinks to an orange giant, swells again in pulses, then throws off a glowing shell and leaves a tiny white dwarf. The nebula is drawn brighter than the faint one expected, and Neptune loses Triton along the way.',
-      blackhole: 'Sgr A* is unchanged in mass; on the merger branch it would eventually meet Andromeda\'s black hole.',
+      blackhole: 'Sgr A* is drawn unchanged. On the merger branch it would spiral in towards Andromeda\'s black hole and merge with it, in simulations less than 17 million years after the galaxies merge (Schiavi and colleagues 2020).',
     },
-    refs: ['schroeder2008', 'sackmann1993', 'wolf2015', 'gesicki2018', 'nauenberg1972', 'chyba1989', 'sawala2025'],
+    refs: ['schroeder2008', 'sackmann1993', 'wolf2015', 'gesicki2018', 'nauenberg1972', 'chyba1989', 'sawala2025', 'schiavi2020'],
     liberties: [
       'The planetary nebula is drawn much brighter than the faint one expected, and playback slows so that the brief nebula, staged here as 30,000 years, is not missed.',
       'The helium flash happens deep in the core and would not be visible; the Sun’s pulses are shown slower and fewer than real.',
@@ -758,9 +782,9 @@ export const ERAS = [
       cosmicweb: 'The web fades from the outside in as galaxies cross the horizon, leaving only the Local Group.',
       galaxy: 'One merged galaxy (or a pair) remains, still forming a few stars.',
       solar: 'A white dwarf Sun with Mars and the outer planets, on orbits nearly twice as wide as today.',
-      blackhole: 'Sgr A* sits quietly; little gas is left to feed it.',
+      blackhole: 'Sgr A* is drawn quiet, with only a dim disk (schematic).',
     },
-    refs: ['nagamine2003', 'krauss2000', 'desi2025', 'planck2018', 'schroeder2008'],
+    refs: ['nagamine2003', 'krauss2000', 'desi2025', 'planck2018', 'schroeder2008', 'adams1997'],
     liberties: [
       'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart. Galaxies are faded out as they redden beyond sight; in comoving terms they do not move.',
       'The merged galaxy assumes the merger happened; there is an even chance it did not.',
@@ -790,7 +814,7 @@ export const ERAS = [
       solar: 'The Sun is a cold, fading white dwarf.',
       blackhole: 'The disk and background stars fade, leaving a dark disc.',
     },
-    refs: ['adams1997', 'planck2018'],
+    refs: ['adams1997', 'planck2018', 'schroeder2008', 'fontaine2001'],
     liberties: [
       'Dead and dying stars laid over the view are symbols, far fewer and far brighter than real.',
       'The galaxy’s fading is a smooth model of a process nobody has observed.',
@@ -987,7 +1011,7 @@ export const SCENE_NOTES = {
       'The glowing disc is a schematic thin disc, drawn far brighter than the faint, puffy flow really there. Its shadow matches the measured ring, 52 millionths of an arcsecond across.',
       'The hole’s growth in the past and its evaporation in the far future are order-of-magnitude estimates.',
     ],
-    refs: ['gravity2022', 'gillessen2017', 'eht2022', 'eht2024', 'hawking1974', 'page1976'],
+    refs: ['gravity2022', 'gillessen2017', 'eht2022', 'eht2024', 'inayoshi2020', 'su2010', 'hawking1974', 'page1976'],
   },
   solar: {
     title: 'Shortcuts in the Solar System view',
@@ -997,6 +1021,6 @@ export const SCENE_NOTES = {
       'The Sun’s size, brightness and temperature follow the table in Schröder and Smith (2008), with the white dwarf’s size from Nauenberg (1972) and the nebula’s 42 km/s expansion from Jacob and colleagues (2013). The colours and shape of the nebula, and how long each short stage lingers, are illustrative.',
       'Earth’s past and future faces are reconstructions: the continents are today’s, warped, not a plate-tectonic model. The Moon is shown gathering over millions of years; models suggest it took closer to a century. Saturn’s rings are given a finite lifetime, which is still debated.',
     ],
-    refs: ['schroeder2008', 'nauenberg1972', 'jacob2013', 'gesicki2018', 'iess2019', 'kempf2023', 'crida2019', 'hyodo2024', 'odonoghue2019', 'black2015', 'wilde2001', 'hoffman1998'],
+    refs: ['schroeder2008', 'nauenberg1972', 'jacob2013', 'gesicki2018', 'iess2019', 'kempf2023', 'crida2019', 'hyodo2024', 'odonoghue2019', 'black2015', 'wilde2001', 'hoffman1998', 'hoffman2017', 'salmon2012', 'diachille2010'],
   },
 };

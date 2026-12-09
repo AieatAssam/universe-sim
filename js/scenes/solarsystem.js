@@ -702,20 +702,26 @@ void main() {
 `;
 
 // ---------------------------------------------------------------- data
-// Nearest stars: RA (h), Dec (deg), distance (ly), colour temperature (K), relative size.
+// Nearest stars: RA (h), Dec (deg), distance (ly), colour temperature (K), relative size (a drawing choice).
+// Positions (J2000), trigonometric parallaxes and spectral types: RECONS, "The One Hundred Nearest Star
+// Systems" (list as of 1 January 2012), http://www.recons.org/TOP100.posted.htm (fetched December 2026).
+// Distance = 3.2616 ly / parallax in arcseconds. Temperature is the mean dwarf Teff for the RECONS spectral
+// type (given after each name) from Mamajek, "A Modern Mean Dwarf Stellar Color and Effective Temperature
+// Sequence", version 2022.04.16 (after Pecaut & Mamajek 2013, ApJS 208, 9),
+// https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt ; it only sets the colour drawn.
 const NEAR_STARS = [
-  [14.66, -60.83, 4.37, 5790, 1.0],   // Alpha Centauri A+B
-  [14.495, -62.68, 4.24, 3050, 0.45], // Proxima Centauri
-  [17.963, 4.69, 5.96, 3130, 0.45],   // Barnard's Star
-  [10.941, 7.01, 7.86, 2800, 0.4],    // Wolf 359
-  [11.055, 35.97, 8.31, 3550, 0.55],  // Lalande 21185
-  [6.752, -16.72, 8.6, 9900, 1.4],    // Sirius A
-  [1.65, -17.95, 8.73, 2700, 0.4],    // Luyten 726-8
-  [18.83, -23.84, 9.69, 3300, 0.42],  // Ross 154
-  [3.549, -9.46, 10.5, 5080, 0.75],   // Epsilon Eridani
-  [7.655, 5.22, 11.46, 6530, 1.1],    // Procyon
-  [21.115, 38.75, 11.4, 4400, 0.65],  // 61 Cygni
-  [1.734, -15.94, 11.9, 5340, 0.8],   // Tau Ceti
+  [14.66, -60.83, 4.37, 5770, 1.0],   // Alpha Centauri A+B (0.74723"; A is G2 V)
+  [14.495, -62.68, 4.24, 3060, 0.45], // Proxima Centauri (0.76885"; M5 V)
+  [17.963, 4.69, 5.98, 3270, 0.45],   // Barnard's Star (0.54551"; M3.5 V)
+  [10.941, 7.01, 7.78, 2930, 0.4],    // Wolf 359 (0.41910"; M5.5 V)
+  [11.056, 35.97, 8.29, 3560, 0.55],  // Lalande 21185 (0.39325"; M2 V)
+  [6.752, -16.72, 8.58, 9300, 1.4],   // Sirius A (0.38002"; A1 V)
+  [1.65, -17.95, 8.73, 2930, 0.4],    // Luyten 726-8 = BL Ceti + UV Ceti (0.37370"; A is M5.5 V)
+  [18.83, -23.84, 9.67, 3270, 0.42],  // Ross 154 (0.33722"; M3.5 V)
+  [3.549, -9.46, 10.48, 5100, 0.75],  // Epsilon Eridani (0.31122"; K2 V)
+  [7.655, 5.22, 11.44, 6550, 1.1],    // Procyon (0.28517"; F5 IV-V, F5 V value used)
+  [21.115, 38.75, 11.4, 4440, 0.65],  // 61 Cygni (0.28608"; A is K5 V)
+  [1.734, -15.94, 11.9, 5430, 0.8],   // Tau Ceti (0.27397"; G8.5 V, mean of the G8 V and G9 V values)
 ];
 
 // Kepler: eccentric anomaly from mean anomaly.
@@ -842,10 +848,14 @@ export function sunState(t) {
 //   haze    organic haze at times in the Archean (Zerkle et al. 2012, Nature Geoscience 5, 359).
 //   ice     Paleoproterozoic glaciations 2.43 to 2.22 Gyr ago, at least one of them global (Gumsley et al. 2017,
 //           PNAS 114, 1811), drawn as one episode; Cryogenian snowball glaciations 717 to 635 Myr ago
-//           (Hoffman et al. 1998, Science 281, 1342; Hoffman et al. 2017, Science Advances 3, e1600983),
-//           also drawn as one episode although the Sturtian and Marinoan were separate.
-//   life    land plants from ~470 Myr ago (Wellman et al. 2003, Nature 425, 282). Future: plants fail as CO2
-//           falls, 0.6 to 1 Gyr from now (Caldeira & Kasting 1992, Nature 360, 721).
+//           (Hoffman et al. 1998, Science 281, 1342; Hoffman et al. 2017, Science Advances 3, e1600983, which
+//           gives the Sturtian as 717 to 659 Ma and the Marinoan as about 645 to 635 Ma), drawn as one
+//           episode although the two were separate.
+//   life    land plants from ~470 Myr ago (Wellman et al. 2003, Nature 425, 282). Future: falling CO2 ends
+//           photosynthesis; a biosphere of C4 plants could survive at least another 0.9 Gyr (CO2-limited) to
+//           1.5 Gyr (temperature-limited) (Caldeira & Kasting 1992, Nature 360, 721; abstract read at
+//           https://www.nature.com/articles/360721a0). The green is drawn fading between 0.6 and 1.0 Gyr from
+//           now, ending near the earlier of those two limits; the fade itself is a drawing choice.
 //   ocean   lost 1 to 1.5 Gyr from now: a moist greenhouse once the Sun is 10% brighter, in ~1.1 Gyr (Kasting
 //           1988, Icarus 74, 472; Sackmann et al. 1993, ApJ 418, 457). 3-D climate models put significant water
 //           loss later, near +19% sunlight or ~2 Gyr (Wolf & Toon 2015, JGR Atmospheres 120, 5775).
@@ -1717,8 +1727,8 @@ export default class SolarSystemScene {
           // Saturn's rings may be young and short-lived (debated: Crida et al. 2019, Nature Astronomy 3, 967).
           // Age: 10 to 100 Myr from the ring mass (Iess et al. 2019, Science 364, eaat2965); no more than
           // 100 to 400 Myr from dust infall (Kempf et al. 2023, Science Advances 9, eadf8537).
-          // Future: "ring rain" drains them in about 300 Myr, under 100 Myr counting equatorial infall
-          // (O'Donoghue et al. 2019, Icarus 322, 251).
+          // Future: "ring rain" alone drains them in 292 (+818, -124) Myr (O'Donoghue et al. 2019,
+          // Icarus 322, 251, abstract). The fade between 100 and 400 Myr from now is a drawing choice.
           life = smooth(T_NOW - 0.4 * GYR, T_NOW - 0.1 * GYR, t) * (1 - smooth(T_NOW + 0.1 * GYR, T_NOW + 0.4 * GYR, t));
           if (px > 8 && Rg.tex === null) { Rg.tex = this._texture('saturn_ring.png'); ru.uRingMap.value = Rg.tex.tex; u.uRingMap.value = Rg.tex.tex; }
           ru.uHasMap.value = Rg.tex && Rg.tex.ready ? 1 : 0;
@@ -1751,18 +1761,21 @@ export default class SolarSystemScene {
         if (mo.id === 'moon') {
           // Tidal recession: da/dt ~ a^(-11/2) for a constant tidal lag, so a ~ (time since the impact)^(2/13)
           // (Murray & Dermott 1999, Solar System Dynamics, chapter 4), pinned to today's distance and
-          // started at 3.8 Earth radii, about 1.3 Roche radii, where simulated debris disks gather a single
-          // moon (Kokubo, Ida & Makino 2000, Icarus 148, 419). The Moon gathers in ~100 yr (Salmon & Canup
-          // 2012, ApJ 760, 83); here it and the debris ring are drawn over millions of years to be visible.
+          // started at 3.8 Earth radii, about 1.3 Roche radii (Roche limit 2.9 Earth radii), where N-body
+          // simulations of debris disks gather a single moon (Ida et al. 1997 and Kokubo, Ida & Makino 2000,
+          // as summarised in Salmon & Canup 2012, ApJ 760, 83, arXiv:1210.0932, section 1). The Moon gathers in
+          // ~100 yr (Salmon & Canup 2012); here it and the debris ring are drawn over millions of years.
           const since = (t - T_MOON_IMPACT) / MYR;
           exist = smooth(3, 9, since);
           aM = Math.max(3.8 * B.Rau, M.aAU * Math.pow(Math.max(since, 1e-3) / ((T_NOW - T_MOON_IMPACT) / MYR), 2 / 13));
           mMolten = 1 - smooth(10, 120, since);
         } else if (mo.id === 'phobos') {
-          // Spirals in and breaks up into a ring 20 to 40 Myr from now (Black & Mittal 2015, Nature Geoscience 8, 913).
+          // Spirals in and breaks up into a ring 20 to 40 Myr from now (Black & Mittal 2015, Nature Geoscience 8, 913,
+          // abstract: https://www.nature.com/articles/ngeo2583).
           exist = 1 - smooth(T_NOW + 20 * MYR, T_NOW + 40 * MYR, t);
         } else if (mo.id === 'triton') {
-          // Tidal decay to the Roche limit in ~3.6 Gyr (Chyba, Jankowski & Nicholson 1989, A&A 219, L23).
+          // Tidal decay to the Roche limit in about 3.6 Gyr for nominal parameters (Chyba, Jankowski & Nicholson
+          // 1989, A&A 219, L23, abstract; 1.4 Gyr in their alternative spin state).
           exist = 1 - smooth(T_NOW + 3.5 * GYR, T_NOW + 3.7 * GYR, t);
         }
         const mAlpha = alpha * exist;
