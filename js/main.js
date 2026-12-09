@@ -225,6 +225,7 @@ async function boot() {
       ERAS: Array.isArray(m.ERAS) ? m.ERAS : [],
       MILESTONES: Array.isArray(m.MILESTONES) ? m.MILESTONES : [],
       REFERENCES: m.REFERENCES || {},
+      SCENE_NOTES: m.SCENE_NOTES || {},
       eraAt: typeof m.eraAt === 'function' ? m.eraAt : null,
     };
   } else {
