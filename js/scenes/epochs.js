@@ -613,7 +613,7 @@ export default class EpochsScene {
       else if (lt < -5.2) text = 'Quarks, gluons, leptons';
       else if (lt < -3.7) text = 'Quarks bind in threes';
       else if (lt < -0.2) text = 'Protons, neutrons, leptons';
-      else if (lt < 1.0) text = 'Electron pairs annihilate';
+      else if (lt < 1.0) text = 'Electrons and positrons annihilate';
       else if (lt < 3.3) text = 'Helium forms: 2 p + 2 n';
       else if (lt < 5.5) text = 'Opaque glowing plasma';
       else if (lt < LT_RECOMB - 0.12) text = 'Sound waves cross the plasma';

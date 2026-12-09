@@ -21,11 +21,11 @@
 // (table STRUCTURES below) at their sky positions and distances: compensated Gaussian inflows for clusters, walls
 // and superclusters, outflows for voids. It is a sketch of a constrained realisation, not one (compare Cosmicflows:
 // Tully et al. 2014, 2023): positions of the Virgo, Fornax, Centaurus, Hydra, Norma, Perseus, Coma, Leo, Hercules,
-// Ophiuchus and Shapley clusters are good to a few Mpc (sky positions are the catalogue positions; distances are
-// rounded Hubble-flow distances from the cluster redshifts, except Virgo and Fornax which are direct measurements);
+// Ophiuchus and Shapley clusters are good to a few Mpc (sky positions and redshifts from NED; distances are the
+// comoving distances of those redshifts in js/cosmology.js, except Virgo and Fornax which are direct measurements);
 // the shapes of the Perseus-Pisces chain, the Coma Wall, the Sloan Great Wall (Gott et al. 2005), the South Pole
 // Wall (Pomarede et al. 2020) and Quipu (Boehringer et al. 2025) are hand-traced from the published maps and are
-// APPROXIMATE, as are void centres and radii. Sizes (R) and density contrasts (amp) of every entry are chosen
+// ILLUSTRATIVE, as are void centres and radii (disclosed in SCENE_NOTES). Sizes (R) and density contrasts (amp) of every entry are chosen
 // for legibility, not fitted to data. Sources are cited beside each entry of the tables below.
 //
 // Sampling is nested: finest around the Local Group (about 1 Mpc apart at 10 Mpc), thinning as r^-2 out to
@@ -277,34 +277,37 @@ export function skyToScene(ra, dec, d, out = [0, 0, 0]) {
 //   Tully et al. 2023, ApJ 954, 169 (arXiv:2309.00677): Ho'oleilana centred at SG [-24, 242, 58] Mpc (H0 = 75),
 //     i.e. 250 Mpc away, radius 155 Mpc, z = 0.068.
 //   Keenan, Barger & Cowie 2013, ApJ 775, 62 (arXiv:1304.2884): ~300 Mpc-scale local under-density (z < 0.07).
-// Cluster entries without a citation use the standard Abell/NED sky position and a distance rounded from the
-// cluster redshift (APPROXIMATE, good to a few Mpc; not individually re-derived).
+// Cluster entries: sky position and heliocentric redshift from the NED object pages (ObjectLookup, fetched December
+// 2026: Centaurus/A3526 z 0.01041, Hydra/A1060 0.01239, Norma/A3627 0.01625, Perseus/A426 0.01720, Coma/A1656
+// 0.02400, Leo/A1367 0.02189, Ophiuchus 0.0296, Hercules/A2151 0.03648, A3558 0.04837). Distance = comoving
+// distance of that z with js/cosmology.js (Planck 2018), rounded to 1 Mpc. Peculiar velocities (several hundred
+// km/s) are not removed, so each is uncertain by a few Mpc.
 const STRUCTURES = [
   { p: [[187.7, 12.4, 16.5]], R: 4, amp: 0.8 },                                   // Virgo cluster (M87); 16.5 Mpc, Mei+ 2007
   { p: [[54.6, -35.5, 20]], R: 2.5, amp: 0.6 },                                   // Fornax (NGC 1399); 20.0 Mpc, Blakeslee+ 2009
-  { p: [[192.2, -41.3, 52]], R: 5.5, amp: 0.78 },                                 // Centaurus (Abell 3526), z ~ 0.011
-  { p: [[159.2, -27.5, 58]], R: 5, amp: 0.72 },                                   // Hydra (Abell 1060), z ~ 0.013
-  { p: [[243.6, -60.9, 68]], R: 7, amp: 0.85 },                                   // Norma (Abell 3627), z ~ 0.016: core of the Great Attractor
-  { p: [[192.2, -41.3, 52], [215, -52, 60], [243.6, -60.9, 68], [280, -60, 70], [310, -55, 72]], R: 5, amp: 0.5, n: 9 }, // Laniakea spine (Centaurus-Norma-Pavo-Indus), schematic after Tully+ 2014
-  { p: [[187.7, 12.4, 16.5], [190, -15, 32], [192.2, -41.3, 52]], R: 4, amp: 0.4, n: 6 },   // Virgo to Centaurus (schematic)
-  { p: [[49.9, 41.5, 74]], R: 6, amp: 0.82 },                                     // Perseus cluster (Abell 426), z ~ 0.018
-  { p: [[49.9, 41.5, 74], [36, 37, 72], [22, 33, 70], [8, 30, 67], [355, 27, 66]], R: 5, amp: 0.55, n: 9 }, // Perseus-Pisces chain (schematic)
-  { p: [[195.0, 27.98, 100]], R: 6.5, amp: 0.86 },                                // Coma (Abell 1656), z ~ 0.023
-  { p: [[176.1, 19.8, 93]], R: 5, amp: 0.72 },                                    // Leo (Abell 1367), z ~ 0.022
-  { p: [[165, 16, 92], [176.1, 19.8, 93], [195.0, 27.98, 100], [212, 30, 104], [228, 28, 108]], R: 5.5, amp: 0.5, n: 10 }, // Coma Wall (CfA2 Great Wall), schematic
-  { p: [[258.1, -23.4, 125]], R: 6, amp: 0.74 },                                  // Ophiuchus cluster, z ~ 0.028
-  { p: [[241.3, 17.75, 158]], R: 8, amp: 0.78 },                                  // Hercules (Abell 2151/2147/2152), z ~ 0.036
-  { p: [[246, 34, 150], [241.3, 17.75, 158], [239, 5, 160]], R: 7, amp: 0.45, n: 6 }, // Hercules supercluster chain (schematic)
-  { p: [[201.98, -31.5, 200]], R: 12, amp: 0.86 },                                // Shapley core (Abell 3558), z ~ 0.048
-  { p: [[193.6, -29.0, 228], [201.98, -31.5, 200], [206.9, -32.9, 170]], R: 9, amp: 0.6, n: 5 }, // Shapley, extent along the line of sight (z 0.038..0.056, Boehringer+ 2025 Table 1)
-  { p: [[50, -50, 270]], R: 14, amp: 0.62 },                                      // Horologium-Reticulum supercluster, z ~ 0.06 (approximate centre)
-  { p: [[232, 28.9, 315]], R: 11, amp: 0.72 },                                    // Corona Borealis supercluster, z ~ 0.07 (approximate centre)
+  { p: [[192.2, -41.3, 46]], R: 5.5, amp: 0.78 },                                 // Centaurus (Abell 3526), NED z 0.0104
+  { p: [[159.2, -27.5, 55]], R: 5, amp: 0.72 },                                   // Hydra (Abell 1060), NED z 0.0124
+  { p: [[243.6, -60.9, 72]], R: 7, amp: 0.85 },                                   // Norma (Abell 3627), NED z 0.0162: core of the Great Attractor
+  { p: [[192.2, -41.3, 46], [215, -52, 60], [243.6, -60.9, 72], [280, -60, 70], [310, -55, 72]], R: 5, amp: 0.5, n: 9 }, // Laniakea spine (Centaurus-Norma-Pavo-Indus), schematic after Tully+ 2014: ILLUSTRATIVE
+  { p: [[187.7, 12.4, 16.5], [190, -15, 32], [192.2, -41.3, 46]], R: 4, amp: 0.4, n: 6 },   // Virgo to Centaurus (schematic: ILLUSTRATIVE)
+  { p: [[50.0, 41.5, 76]], R: 6, amp: 0.82 },                                     // Perseus cluster (Abell 426), NED z 0.0172
+  { p: [[50.0, 41.5, 76], [36, 37, 72], [22, 33, 70], [8, 30, 67], [355, 27, 66]], R: 5, amp: 0.55, n: 9 }, // Perseus-Pisces chain (schematic: ILLUSTRATIVE)
+  { p: [[194.95, 27.98, 106]], R: 6.5, amp: 0.86 },                                // Coma (Abell 1656), NED z 0.0240
+  { p: [[176.2, 19.8, 97]], R: 5, amp: 0.72 },                                    // Leo (Abell 1367), NED z 0.0219
+  { p: [[165, 16, 92], [176.2, 19.8, 97], [194.95, 27.98, 106], [212, 30, 104], [228, 28, 108]], R: 5.5, amp: 0.5, n: 10 }, // Coma Wall (CfA2 Great Wall), schematic: ILLUSTRATIVE
+  { p: [[258.1, -23.4, 130]], R: 6, amp: 0.74 },                                  // Ophiuchus cluster, NED z 0.0296
+  { p: [[241.3, 17.74, 160]], R: 8, amp: 0.78 },                                  // Hercules (Abell 2151/2147/2152), NED z (A2151) 0.0365
+  { p: [[246, 34, 150], [241.3, 17.74, 160], [239, 5, 160]], R: 7, amp: 0.45, n: 6 }, // Hercules supercluster chain (schematic: ILLUSTRATIVE)
+  { p: [[201.99, -31.5, 212]], R: 12, amp: 0.86 },                                // Shapley core (Abell 3558), NED z 0.0484
+  { p: [[193.6, -29.0, 228], [201.99, -31.5, 212], [206.9, -32.9, 170]], R: 9, amp: 0.6, n: 5 }, // Shapley, extent along the line of sight (z 0.038..0.056, Boehringer+ 2025 Table 1)
+  { p: [[49.75, -50.03, 287]], R: 14, amp: 0.62 },                                // Horologium-Reticulum supercluster: centre RA 03h19m, Dec -50 02 and cz 17,000..22,500 km/s (Fleenor+ 2005, AJ 130, 957, arXiv:astro-ph/0505361); mid cz 19,750 km/s -> z 0.066 -> 287 Mpc comoving with js/cosmology.js
+  { p: [[231.3, 29.5, 305]], R: 11, amp: 0.72 },                                  // Corona Borealis supercluster: NED position of SCL 158 (RA 231.32, Dec +29.53); z = 0.07 (Batiste & Batuski 2013, MNRAS 436, 3331, arXiv:1310.0429) -> 305 Mpc comoving with js/cosmology.js
   { p: [[140, 0, 300], [158, 0.5, 306], [176, 1.5, 312], [194, 2.5, 316], [208, 3, 320]], R: 9, amp: 0.66, n: 12 }, // Sloan Great Wall: RA 9h-14h, median 310 Mpc (Gott+ 2005); curve hand-traced
   { p: [[230, -45, 175], [260, -62, 166], [310, -78, 160], [20, -75, 150], [55, -60, 130], [65, -45, 112]], R: 8, amp: 0.56, n: 16 }, // South Pole Wall (Pomarede+ 2020), hand-traced
   { p: [[45, 50, 250], [46, 25, 200], [55, 0, 175], [72, -25, 170], [88, -42, 185], [100, -58, 200], [110, -68, 190]], R: 9, amp: 0.56, n: 15 }, // Quipu (Boehringer+ 2025), hand-traced from their Figs 4 and 6: APPROXIMATE
   { p: [[319.5, 30.8, 19]], R: 15, amp: -0.55 },                                  // Local Void: midway between the Aquila-0.8 and Lacerta-2.4 minima of Tully+ 2019 (one Gaussian for a ~60 Mpc irregular void: APPROXIMATE)
   { p: [[222.5, 46, 226]], R: 32, amp: -0.6 },                                    // Bootes Void (Kirshner+ 1987)
-  { p: [[20, -30, 95]], R: 22, amp: -0.5 },                                       // Sculptor Void: centre and size APPROXIMATE (no single published centre; adjoins the Local Void, Tully+ 2019)
+  { p: [[20, -30, 95]], R: 22, amp: -0.5 },                                       // Sculptor Void: ILLUSTRATIVE centre and size (no catalogue entry in NED and no single published centre); disclosed in SCENE_NOTES
 ];
 
 // Labels. s: view width (Mpc) at which the label matters most; w: [min, max] view width; need: growth D required.
@@ -313,12 +316,12 @@ const STRUCTURES = [
 const LABELS = [
   { text: 'Virgo Cluster', p: [187.7, 12.4, 16.5], s: 80, w: [25, 320], pri: 8 },
   { text: 'Local Void', p: [319.5, 30.8, 22], s: 110, w: [50, 400], pri: 5 },
-  { text: 'Great Attractor', p: [243.6, -60.9, 68], s: 260, w: [90, 700], pri: 7.5 },   // anchored on the Norma cluster
+  { text: 'Great Attractor', p: [243.6, -60.9, 72], s: 260, w: [90, 700], pri: 7.5 },   // anchored on the Norma cluster
   { text: 'Laniakea Supercluster', p: [200, -40, 42], s: 420, w: [150, 1300], pri: 8.5 },
   { text: 'Perseus-Pisces Supercluster', p: [40, 38, 73], s: 320, w: [110, 1100], pri: 7 },
-  { text: 'Coma Cluster', p: [195.0, 27.98, 100], s: 360, w: [130, 1100], pri: 7.5 },
-  { text: 'Hercules Supercluster', p: [241.3, 17.75, 158], s: 600, w: [220, 1500], pri: 6 },
-  { text: 'Shapley Supercluster', p: [201.98, -31.5, 200], s: 700, w: [260, 2600], pri: 8 },
+  { text: 'Coma Cluster', p: [194.95, 27.98, 106], s: 360, w: [130, 1100], pri: 7.5 },
+  { text: 'Hercules Supercluster', p: [241.3, 17.74, 160], s: 600, w: [220, 1500], pri: 6 },
+  { text: 'Shapley Supercluster', p: [201.99, -31.5, 212], s: 700, w: [260, 2600], pri: 8 },
   { text: 'South Pole Wall', p: [310, -78, 160], s: 650, w: [250, 1700], pri: 6.5 },
   { text: 'Bootes Void', p: [222.5, 46, 226], s: 750, w: [300, 2000], pri: 6.5 },
   { text: 'Sloan Great Wall', p: [176, 1.5, 312], s: 950, w: [380, 3200], pri: 7.5 },
@@ -326,7 +329,7 @@ const LABELS = [
   // Ho'oleilana centre from Tully+ 2023, SG [-24, 242, 58] Mpc -> RA 201.9, Dec +23.3, 250 Mpc (their H0 = 75
   // scale; about 277 Mpc on the H0 = 67.7 scale of this map). The shell itself (radius 155 Mpc) is not drawn.
   { text: 'Ho’oleilana (BAO shell)', p: [201.9, 23.3, 250], s: 1200, w: [500, 3000], pri: 5.5 },
-  { text: 'Corona Borealis Supercluster', p: [232, 28.9, 315], s: 1100, w: [450, 2400], pri: 5 },
+  { text: 'Corona Borealis Supercluster', p: [231.3, 29.5, 305], s: 1100, w: [450, 2400], pri: 5 },
   // KBC "void" (Keenan+ 2013) is an under-density of the whole local volume out to ~300 Mpc with us inside it:
   // it has no centre on the sky. The anchor of this label is ARBITRARY (placed in an uncrowded direction).
   { text: 'KBC void (we may sit inside it)', p: [330, 20, 240], s: 1500, w: [700, 4000], pri: 4.5 },
@@ -337,13 +340,16 @@ const LABELS = [
 // Sources (identifiers checked December 2026):
 //   Szapudi et al. 2015, MNRAS 450, 288 (arXiv:1405.1566): Eridanus supervoid centred at z = 0.22 +/- 0.03,
 //     aligned with the CMB Cold Spot (l, b = 209, -57 -> RA 48.8, Dec -19.6).
-//   Lietzen et al. 2016, A&A 588, L4 (arXiv:1602.08498): BOSS Great Wall, mean z = 0.47, RA ~156..168.
+//   Lietzen et al. 2016, A&A 588, L4 (arXiv:1602.08498): BOSS Great Wall, mean z = 0.47; their Fig. 3 plots it
+//     over RA 156..168, Dec 44..56, so the marker sits at the centre of that field (RA 162, Dec 50).
 //   Lopez et al. 2022, MNRAS 516, 1557 (arXiv:2201.06875): Giant Arc, z ~ 0.8.
 //   Lopez et al. 2024, JCAP 07 (2024) 055 (arXiv:2402.07591): Big Ring, z ~ 0.8, ~12 deg from the Giant Arc.
 //   Clowes et al. 2013, MNRAS 429, 2910 (arXiv:1211.6256): Huge-LQG, mean z = 1.27 (members RA ~10h41m..11h, Dec +12..+21).
 //   Horvath et al. 2014, A&A 561, L12 (arXiv:1401.0533): GRB excess at 1.6 < z < 2.1 over ~1/8 of the sky.
 //   Wolf et al. (Euclid) 2026, A&A 715, A356 (arXiv:2611.31385): quasar EUCL J150452.291+625224.39,
 //     z = 8.129 +/- 0.005, the most distant quasar known (it superseded J0313-1806, z = 7.642, Wang+ 2021).
+//   Sky positions of GRB 090423 (RA 148.889, Dec +18.149), GN-z11 (189.106, +62.242) and JADES-GS-z14-0
+//   (53.083, -27.856) checked against the NED ObjectLookup pages, December 2026.
 //   Tanvir et al. 2009, Nature 461, 1254 (arXiv:0906.1577): GRB 090423, z ~ 8.2 (8.26 +0.07/-0.08 in the
 //     preprint; Salvaterra et al. 2009, Nature 461, 1258, arXiv:0906.1578, find 8.1). Still the most distant
 //     burst with a spectroscopic redshift.
@@ -352,11 +358,11 @@ const LABELS = [
 //     (discovery: Carniani et al. 2024, Nature 633, 318, arXiv:2405.18485).
 //   Naidu et al. 2026, Open J. Astrophys. (arXiv:2505.11263): MoM-z14, z = 14.44 +/- 0.02, RA 150.0933,
 //     Dec +2.2731; the most distant spectroscopically confirmed galaxy as of December 2026.
-// Sky positions of the Giant Arc, Big Ring, BOSS Great Wall (Dec) and Hercules-Corona Borealis Great Wall are
-// APPROXIMATE (constellation-level: the papers give maps, not a single centre); the last has no sharp position.
+// Sky positions of the Giant Arc, Big Ring, BOSS Great Wall and Hercules-Corona Borealis Great Wall are
+// ILLUSTRATIVE (disclosed in SCENE_NOTES) (constellation-level: the papers give maps, not a single centre); the last has no sharp position.
 const FAR_MARKS = [
   { text: 'Eridanus supervoid (CMB Cold Spot)', ra: 48.8, dec: -19.6, z: 0.22, kind: 2, s: 5000, w: [1500, 14000], pri: 5 },
-  { text: 'BOSS Great Wall', ra: 162, dec: 52, z: 0.47, kind: 1, s: 7000, w: [2500, 22000], pri: 6 },
+  { text: 'BOSS Great Wall', ra: 162, dec: 50, z: 0.47, kind: 1, s: 7000, w: [2500, 22000], pri: 6 },
   { text: 'Giant Arc', ra: 213, dec: 40, z: 0.8, kind: 1, s: 11000, w: [4000, 30000], pri: 5.5 },
   { text: 'Big Ring', ra: 207, dec: 29, z: 0.8, kind: 1, s: 11000, w: [4000, 30000], pri: 5 },
   { text: 'Huge-LQG (quasar group)', ra: 163, dec: 15, z: 1.27, kind: 1, s: 14000, w: [5000, 34000], pri: 5 },
@@ -946,7 +952,9 @@ export default class CosmicWebScene {
           this._barLabel.text = narrow ? (now + ' today, ' + then + ' here').replace(/ light-years/g, ' ly').replace(/illion/g, 'n')
             : now + ' today, ' + then + (logA < 0 ? ' then' : ' at this time');
           this.caption = 'Expansion is divided out of this map. Space is ' + fmtFactor(Math.abs(logA)) + (logA < 0 ? ' times smaller than today.' : ' times larger than today.');
-          if (logA > 1.5) this.caption = 'Space has grown ' + fmtFactor(logA) + ' times. Every galaxy outside our own merged group has slipped beyond the horizon for good.';
+          // From T_LOCAL_GROUP_ISOLATED (~150 Gyr) the comoving event horizon is ~2 Mpc (js/cosmology.js), smaller
+          // than the distance to any galaxy outside the merged group (Nagamine & Loeb 2003: ~100 Gyr).
+          if (t >= T_LOCAL_GROUP_ISOLATED) this.caption = 'Space has grown ' + fmtFactor(logA) + ' times. Every galaxy outside our own merged group has slipped beyond the horizon for good.';
         }
       }
     }

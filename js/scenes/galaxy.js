@@ -541,8 +541,10 @@ export default class GalaxyScene {
       uRedden: { value: 0 }, uRemnant: { value: 0 }, uMerge: { value: 0 }, uEvap: { value: 0 },
     };
 
-    // M31 orientation: inclination ~77 deg, position angle ~38 deg (standard values, e.g. Courteau et al. 2011;
-    // approximate, and which side of the disc is nearer is not modelled).
+    // M31 orientation: inclination 77 deg (Courteau et al. 2011, arXiv:1106.3564, Sect. 5: viewing angle 77.6 deg
+    // for the IRAC disc; HI kinematics give 74.3 +/- 1.1) and position angle 38 deg (Chemin, Carignan & Foster
+    // 2009, ApJ 705, 1395, arXiv:0909.3846: HI disc 37.7 +/- 0.9, photometric ~38). Which side of the disc is
+    // nearer is not modelled (illustrative).
     const los = new THREE.Vector3(M31_POS[0] - SUN_POS[0], M31_POS[1] - SUN_POS[1], M31_POS[2] - SUN_POS[2]).normalize();
     const north = new THREE.Vector3(0, 1, 0);
     const e = north.clone().addScaledVector(los, -north.dot(los)).normalize();

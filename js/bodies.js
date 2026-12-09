@@ -68,7 +68,7 @@ export const BODIES = [
     id: 'mercury', name: 'Mercury', kind: 'planet', a: 0.387099, e: 0.205636, i: 7.00498, O: 48.33077, w: 29.12703, M0: 174.79253,
     R: 2439.4, f: 0.0009, rot: 1407.51, pole: [281.01, 61.42], minPx: 2.6, engulf: true, form: [10, 100], col: [0.6, 0.58, 0.55],
     tex: 'mercury', moons: [], moonCount: 0,
-    blurb: 'A cratered world with a large metal core and, in place of an atmosphere, only a thin exosphere. Locked in a 3:2 spin-orbit resonance: three turns for every two orbits.',
+    blurb: 'A cratered world with a large metal core and, in place of an atmosphere, only a thin exosphere. Locked in a 3:2 spin-orbit resonance: it turns once every 59 Earth days and orbits the Sun every 88.',
     sources: [
       { label: 'NASA Science: Mercury facts', url: 'https://science.nasa.gov/mercury/facts/' },
       { label: 'Noyelles et al. 2014, Icarus 241, 26 (3:2 spin-orbit resonance)', url: 'https://arxiv.org/abs/1307.0136' },

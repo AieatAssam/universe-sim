@@ -710,7 +710,7 @@ void main() {
 // Sequence", version 2022.04.16 (after Pecaut & Mamajek 2013, ApJS 208, 9),
 // https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt ; it only sets the colour drawn.
 const NEAR_STARS = [
-  [14.66, -60.83, 4.37, 5770, 1.0],   // Alpha Centauri A+B (0.74723"; A is G2 V)
+  [14.66, -60.83, 4.36, 5770, 1.0],   // Alpha Centauri A+B (0.74723"; A is G2 V)
   [14.495, -62.68, 4.24, 3060, 0.45], // Proxima Centauri (0.76885"; M5 V)
   [17.963, 4.69, 5.98, 3270, 0.45],   // Barnard's Star (0.54551"; M3.5 V)
   [10.941, 7.01, 7.78, 2930, 0.4],    // Wolf 359 (0.41910"; M5.5 V)
