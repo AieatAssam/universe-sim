@@ -6,6 +6,7 @@ import { LOGT_MIN, LOGT_MAX, LOGT_NOW } from './timeline.js';
 import { createUI, SCALE_MIN, SCALE_MAX } from './ui.js';
 import { isFocus, isSolarFocus, focusMinScale, FOCUS_BY_ID } from './bodies.js';
 import { advance, beatAt, cosmicRate } from './pacing.js';
+import { PostFX } from './post.js';
 
 const FOV = 50; // vertical, degrees
 const TAN_HALF = Math.tan((FOV * Math.PI) / 360);
@@ -168,6 +169,7 @@ function hasWebGL2() {
 
 let renderer = null;
 let camera = null;
+let post = null;
 let cosmology = null;
 let eras = { ERAS: [], MILESTONES: [], REFERENCES: {}, eraAt: null };
 let raf = 0;
@@ -250,6 +252,7 @@ async function boot() {
   renderer.setClearColor(0x000000, 1);
   pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   camera = new THREE.PerspectiveCamera(FOV, 1, 1, 1000);
+  try { post = new PostFX(THREE, renderer, { levels: isMobile ? 4 : 5 }); } catch (e) { console.warn('[universe] post-processing unavailable', e); post = null; }
   resize();
 
   ui.attachCanvas(canvas);
@@ -266,6 +269,7 @@ async function boot() {
   });
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false;
+    if (post) { post.dispose(); resize(); }
     // Rebuild every scene against the new context.
     for (const def of SCENES) {
       if (def.inst) {
@@ -301,6 +305,7 @@ function resize() {
   cssH = Math.max(1, window.innerHeight);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(cssW, cssH, false);
+  if (post && post.enabled) post.setSize(Math.round(cssW * pixelRatio), Math.round(cssH * pixelRatio), isMobile ? 0 : 4);
   camera.aspect = cssW / cssH;
   ui.layout();
 }
@@ -559,6 +564,7 @@ function frame(now) {
 
   // Render: clear once, then each visible scene back-to-front with a depth clear in between.
   renderer.setRenderTarget(null);
+  const fx = !!(post && post.begin());
   renderer.clear(true, true, true);
   view.dt = dt;
   view.aspect = cssW / cssH;
@@ -591,6 +597,12 @@ function frame(now) {
       sceneError(def, err, 'render');
       continue;
     }
+  }
+
+  const ovI = SCENES[SCENES.length - 1];
+  const ovBright = ovI.overlay && ovI.inst && ovI.opacity > 0 && Number.isFinite(ovI.inst.brightness) ? ovI.inst.brightness : 0;
+  if (fx) {
+    try { post.end(state.realTime || 0, 0.7 * (1 - Math.min(1, (ovBright || 0) * 1.6))); } catch (err) { console.warn('[universe] post-processing failed, disabled', err); post.enabled = false; renderer.setRenderTarget(null); }
   }
 
   let sceneName = dominant ? dominant.name : '';
