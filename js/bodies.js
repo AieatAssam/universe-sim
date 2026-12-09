@@ -210,7 +210,7 @@ export const BODIES = [
     ],
     moons: [
       // Periods, e, i: NSSDCA Uranian satellite fact sheet. Semi-major axes: JPL mean elements (URA182). Radii JPL.
-      // Puck is not in the JPL satellite table; radius 81 km, a and P from the NSSDCA Uranian satellite fact sheet [nssdca].
+      // Puck is not in the JPL satellite table; its 81 km radius is from the NSSDCA Uranian satellite fact sheet [nssdca].
       { id: 'puck', name: 'Puck', a: 86004, P: 0.761833, R: 81, e: 0.0001, i: 0.32, lumpy: 0.15, col: [0.4, 0.4, 0.42], minor: true },
       { id: 'miranda', name: 'Miranda', a: 129846, P: 1.413479, R: 235.8, e: 0.0013, i: 4.34, tex: 'miranda', minPx: 1.7 },
       { id: 'ariel', name: 'Ariel', a: 190929, P: 2.520379, R: 578.9, e: 0.0012, i: 0.04, tex: 'ariel', minPx: 1.9 },
