@@ -29,7 +29,7 @@
 //       372,000 yr    Recombination: the fog clears. The CMB anisotropies are revealed (procedural Gaussian
 //                     field, shown in Planck-style false colour at a contrast of ~1e5), then the true glow
 //                     reddens into the infrared and fades: the dark ages. The scenes underneath take over.
-// (b) The far future (Dyson 1979, Rev. Mod. Phys. 51, 447; Adams & Laughlin 1997, Rev. Mod. Phys. 69, 337,
+// (b) The far future (Adams & Laughlin 1997, Rev. Mod. Phys. 69, 337,
 //     arXiv:astro-ph/9701131), drawn additively over the other scenes. All of it is extrapolation:
 //       1e14..1e40 yr Degenerate era: cooling white dwarfs, brown dwarfs and neutron stars. Rare flashes when
 //                     brown dwarfs collide and ignite a new red dwarf, or white dwarfs merge as supernovae.
@@ -535,13 +535,13 @@ export default class EpochsScene {
       u.uInfl.value = infl;
       u.uZoom.value = Math.max(0, (lt + 36.6) * 6) + 64;
       u.uFlash.value = flash;
-      u.uQuark.value = sm(-31.6, -30.4, lt) * (1 - sm(-4.6, -4.2, lt));
+      u.uQuark.value = sm(-31.6, -30.4, lt) * (1 - sm(-4.1, -3.7, lt));
       u.uMassless.value = 1 - sm(-11.55, -10.55, lt);              // electroweak crossover, centred on ~9e-12 s
-      u.uBind.value = sm(-5.7, -4.8, lt);
-      u.uQKeep.value = 0.85 - 0.5 * sm(-5.0, -4.3, lt);            // annihilation thins the soup
-      u.uNuc.value = sm(-4.6, -4.2, lt) * (1 - sm(3.6, 6.0, lt));
+      u.uBind.value = sm(-5.2, -4.3, lt);
+      u.uQKeep.value = 0.85 - 0.5 * sm(-4.5, -3.8, lt);            // annihilation thins the soup
+      u.uNuc.value = sm(-4.1, -3.7, lt) * (1 - sm(3.6, 6.0, lt));
       u.uFuse.value = sm(1.0, 2.8, lt);                             // 10 s to ~10 min
-      u.uLep.value = sm(-4.6, -4.0, lt) * (1 - sm(3.4, 5.0, lt));
+      u.uLep.value = sm(-4.1, -3.5, lt) * (1 - sm(3.4, 5.0, lt));
       u.uLepKeep.value = 0.9 - 0.72 * sm(0.0, 2.5, lt);             // e+ e- annihilation, ~1 s to a few minutes
       u.uBao.value = sm(5.5, 9, lt) * (1 - sm(13.3, 13.9, lt));
       u.uBaoR.value = sm(5.5, LT_RECOMB, lt);
@@ -551,7 +551,7 @@ export default class EpochsScene {
       // Fog colour. Past ~40,000 K a blackbody only gets bluer-white, so the hot epochs get a quiet tint
       // per regime (symbolic); from ~1e11 s on it is the true blackbody colour of the radiation.
       const bg = this._bg, bb = blackbody(T, this._bb);
-      const ew = sm(-11.55, -10.55, lt), had = sm(-5.2, -4.2, lt), ph = sm(3.5, 6.5, lt), real = sm(9.5, 11.6, lt);
+      const ew = sm(-11.55, -10.55, lt), had = sm(-4.7, -3.7, lt), ph = sm(3.5, 6.5, lt), real = sm(9.5, 11.6, lt);
       bg[0] = mix(mix(mix(0.9, 1.0, ew), 0.92, had), 1.0, ph);
       bg[1] = mix(mix(mix(0.86, 0.95, ew), 0.96, had), 0.98, ph);
       bg[2] = mix(mix(mix(1.0, 0.84, ew), 1.0, had), 0.94, ph);
@@ -610,8 +610,8 @@ export default class EpochsScene {
       else if (lt < -30.8) text = 'Reheating: the hot Big Bang';
       else if (lt < -11.65) text = 'Quark-gluon plasma';
       else if (lt < -10.25) text = 'Higgs field on: mass appears';
-      else if (lt < -5.7) text = 'Quarks, gluons, leptons';
-      else if (lt < -4.2) text = 'Quarks bind in threes';
+      else if (lt < -5.2) text = 'Quarks, gluons, leptons';
+      else if (lt < -3.7) text = 'Quarks bind in threes';
       else if (lt < -0.2) text = 'Protons, neutrons, leptons';
       else if (lt < 1.0) text = 'Electron pairs annihilate';
       else if (lt < 3.3) text = 'Helium forms: 2 p + 2 n';
