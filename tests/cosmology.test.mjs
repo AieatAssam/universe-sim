@@ -1,7 +1,7 @@
 // Run with: node tests/cosmology.test.mjs   (from the project root)
 import assert from 'node:assert/strict';
 import { Cosmology, DEFAULT_PARAMS } from '../js/cosmology.js';
-import { ERAS, MILESTONES, REFERENCES, eraAt } from '../js/eras.js';
+import { ERAS, MILESTONES, REFERENCES, eraAt, SCENE_NOTES } from '../js/eras.js';
 import * as TL from '../js/timeline.js';
 
 let passed = 0;
@@ -82,6 +82,36 @@ test('evolving dark energy parameters stay finite', () => {
   }
 });
 
+test('particle horizon today ~46.3 Gly (14.2 Gpc) within 2%', () => {
+  const gly = c.particleHorizon(c.age()) / TL.LY / 1e9;
+  assert.ok(rel(gly, 46.3) < 0.02, `particle horizon = ${gly} Gly`);
+});
+
+test('event horizon today ~16.6 Gly within 4%', () => {
+  const gly = c.eventHorizon(c.age()) / TL.LY / 1e9;
+  assert.ok(rel(gly, 16.6) < 0.04, `event horizon = ${gly} Gly`);
+});
+
+test('comoving distance: z=1 ~3400 Mpc, z=1090 ~13.9 Gpc, Hubble radius 4431 Mpc', () => {
+  const d1 = c.comovingDistance(1) / TL.MPC;
+  assert.ok(rel(d1, 3400) < 0.02, `D_C(1) = ${d1} Mpc`);
+  const dls = c.comovingDistance(1090) / TL.MPC;
+  assert.ok(rel(dls, 13900) < 0.02, `D_C(1090) = ${dls} Mpc`);
+  assert.ok(rel(c.comovingHubbleRadius(c.age()) / TL.MPC, 4431) < 0.01);
+});
+
+test('horizons behave in the far future and the deep past', () => {
+  const far = c.eventHorizon(1e12 * TL.YEAR);
+  assert.ok(far >= 0 && far < TL.MPC * 1e-6, `comoving event horizon shrinks to nothing: ${far}`);
+  assert.ok(c.particleHorizon(1e30 * TL.YEAR) > c.particleHorizon(c.age()));
+  assert.ok(rel(c.particleHorizon(1e30 * TL.YEAR), c.particleHorizon(c.age()) + c.eventHorizon(c.age())) < 1e-6);
+  const rec = c.particleHorizon(TL.T_RECOMB) / TL.MPC;
+  assert.ok(rec > 230 && rec < 320, `particle horizon at recombination = ${rec} Mpc comoving`);
+  assert.ok(c.particleHorizon(1) < c.particleHorizon(100));
+  const s = c.snapshot(c.age());
+  assert.ok(Number.isFinite(s.particleHorizon) && Number.isFinite(s.eventHorizon));
+});
+
 test('ERAS contiguous over LOGT_MIN..LOGT_MAX with valid fields', () => {
   assert.ok(ERAS.length >= 16 && ERAS.length <= 21, `${ERAS.length} eras`);
   assert.equal(ERAS[0].logTStart, TL.LOGT_MIN);
@@ -93,7 +123,10 @@ test('ERAS contiguous over LOGT_MIN..LOGT_MAX with valid fields', () => {
     if (i > 0) assert.equal(e.logTStart, ERAS[i - 1].logTEnd, `gap before ${e.id}`);
     assert.ok(e.tagline.length <= 60, `${e.id} tagline too long`);
     assert.ok(e.details.length >= 2 && e.details.length <= 4, `${e.id} details count`);
-    assert.ok(e.facts.length >= 3 && e.facts.length <= 5, `${e.id} facts count`);
+    assert.ok(e.facts.length >= 3 && e.facts.length <= 7, `${e.id} facts count`);
+    assert.ok(Array.isArray(e.liberties) && e.liberties.length >= 1 && e.liberties.length <= 3, `${e.id} liberties`);
+    for (const l of e.liberties) assert.ok(typeof l === 'string' && l.length > 20, `${e.id} liberty text`);
+    assert.ok(e.facts.some((f) => f.label === 'Scale of space'), `${e.id} says how big space was`);
     for (const v of ['cosmicweb', 'galaxy', 'solar', 'blackhole']) assert.ok(e.views[v], `${e.id} view ${v}`);
     assert.ok(e.speculative === false || (typeof e.speculative === 'string' && e.speculative.length > 0));
     assert.ok(e.refs.length > 0, `${e.id} has no refs`);
@@ -102,12 +135,12 @@ test('ERAS contiguous over LOGT_MIN..LOGT_MAX with valid fields', () => {
 });
 
 test('no em-dashes or en-dashes in text', () => {
-  const s = JSON.stringify({ ERAS, MILESTONES, REFERENCES });
+  const s = JSON.stringify({ ERAS, MILESTONES, REFERENCES, SCENE_NOTES });
   assert.ok(!/[\u2013\u2014]/.test(s), 'found an em/en dash');
 });
 
 test('every reference has a url and required fields; every reference is used', () => {
-  const used = new Set(ERAS.flatMap(e => e.refs));
+  const used = new Set([...ERAS.flatMap(e => e.refs), ...Object.values(SCENE_NOTES).flatMap(n => n.refs)]);
   for (const [id, r] of Object.entries(REFERENCES)) {
     for (const k of ['authors', 'year', 'title', 'journal', 'url']) assert.ok(r[k], `${id}.${k}`);
     assert.ok(/^https:\/\//.test(r.url), `${id} url`);
@@ -116,12 +149,27 @@ test('every reference has a url and required fields; every reference is used', (
 });
 
 test('MILESTONES sorted, in range, short <= 10 chars', () => {
-  assert.ok(MILESTONES.length >= 12 && MILESTONES.length <= 18);
+  assert.ok(MILESTONES.length >= 12 && MILESTONES.length <= 24);
   MILESTONES.forEach((m, i) => {
     assert.ok(m.logT >= TL.LOGT_MIN && m.logT <= TL.LOGT_MAX, m.label);
     assert.ok(m.short.length <= 10, m.short);
     if (i > 0) assert.ok(m.logT > MILESTONES[i - 1].logT, `${m.label} out of order`);
   });
+});
+
+test('every era ref resolves; ADS search links are well formed; milestones name both ends of the Sun', () => {
+  for (const e of ERAS) for (const r of e.refs) assert.ok(REFERENCES[r], `${e.id}: unknown ref ${r}`);
+  for (const [id, r] of Object.entries(REFERENCES)) {
+    if (r.url.includes('adsabs.harvard.edu/search')) assert.ok(/q=title%3A%22/.test(r.url), `${id} ADS search`);
+  }
+  for (const m of MILESTONES) {
+    assert.ok(Number.isFinite(m.logT) && m.logT >= TL.LOGT_MIN && m.logT <= TL.LOGT_MAX, `${m.label} off the timeline`);
+    assert.ok(m.short.trim().split(/\s+/).length <= 3, `${m.short} too wordy`);
+  }
+  const at = (t) => MILESTONES.some((m) => Math.abs(m.logT - Math.log10(t)) < 1e-9);
+  for (const t of [TL.T_INFLATION_END, TL.T_MOON_IMPACT, TL.T_SUN_RGB_TIP, TL.T_SUN_AGB_TIP, TL.T_LAST_BH_EVAPORATED]) {
+    assert.ok(at(t), `no milestone at ${t}`);
+  }
 });
 
 test('eraAt', () => {

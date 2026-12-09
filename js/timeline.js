@@ -30,14 +30,21 @@ export const T_REION_END = 1.0e9 * YEAR;        // reionization complete, z~5.5-
 export const T_MW_DISK = 0.8 * GYR;             // Milky Way thick disk starts forming
 export const T_SF_PEAK = 3.5 * GYR;             // cosmic star-formation peak, z~2
 export const T_SUN_FORM = 9.22 * GYR;           // 4.567 Gyr ago
+export const T_MOON_IMPACT = T_SUN_FORM + 60e6 * YEAR;   // giant impact that made the Moon, ~4.51 Gyr ago
+export const T_EARTH_OCEANS = T_SUN_FORM + 170e6 * YEAR; // liquid water by ~4.4 Gyr ago (Jack Hills zircons)
 export const T_DE_DOMINATION = 10.2 * GYR;      // dark energy overtakes matter (z~0.3)
 export const T_NOW = 13.787 * GYR;              // Planck 2018
 
 // ---- Future (time since Big Bang) ----
 export const T_EARTH_OCEANS_LOST = T_NOW + 1.1 * GYR;   // Sun +10% luminosity
 export const T_SUN_LEAVES_MS = T_NOW + 5.4 * GYR;
-export const T_SUN_RGB_TIP = T_NOW + 7.59 * GYR;        // Schroeder & Smith 2008: R~256 Rsun = 1.2 AU
-export const T_SUN_WHITE_DWARF = T_NOW + 7.8 * GYR;
+export const T_EARTH_SCORCHED = T_NOW + 3.5 * GYR;      // runaway greenhouse complete, surface rock starts to melt later
+export const T_SUN_RGB_TIP = T_NOW + 7.59 * GYR;        // Schroeder & Smith 2008: R~256 Rsun = 1.2 AU, helium flash
+export const T_SUN_HB_START = T_SUN_RGB_TIP + 2e6 * YEAR;   // settled on the horizontal branch (core helium burning)
+export const T_SUN_HB_END = T_SUN_RGB_TIP + 110e6 * YEAR;   // core helium exhausted, AGB ascent begins
+export const T_SUN_AGB_TIP = T_NOW + 7.72 * GYR;        // S&S 2008: tip-AGB at age 12.30 Gyr, R~149 Rsun, thermal pulses
+export const T_SUN_PN_END = T_SUN_AGB_TIP + 30e3 * YEAR;    // planetary nebula has dispersed (visible ~1e4 yr)
+export const T_SUN_WHITE_DWARF = T_SUN_AGB_TIP + 5e3 * YEAR; // bare core exposed: a 0.54 Msun white dwarf
 // Milky Way-Andromeda: ~50% chance of merger within 10 Gyr (Sawala+ 2025). We show the
 // merging branch at the median-ish time and flag it as uncertain in the text.
 export const T_MW_M31_MERGER = T_NOW + 8 * GYR;

@@ -4,6 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { LOGT_MIN, LOGT_MAX, LOGT_NOW } from './timeline.js';
 import { createUI, SCALE_MIN, SCALE_MAX } from './ui.js';
+import { isFocus, isSolarFocus, focusMinScale, FOCUS_BY_ID } from './bodies.js';
+import { advance, beatAt, cosmicRate } from './pacing.js';
 
 const FOV = 50; // vertical, degrees
 const TAN_HALF = Math.tan((FOV * Math.PI) / 360);
@@ -29,14 +31,20 @@ const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-r
 const SCENES = [
   { id: 'cosmicweb', file: './scenes/cosmicweb.js', name: 'Cosmic web', view: 'cosmic web view', range: [23.2, 27.0] },
   { id: 'galaxy', file: './scenes/galaxy.js', name: 'Milky Way', view: 'Milky Way view', range: [17.6, 23.8] },
-  { id: 'solar', file: './scenes/solarsystem.js', name: 'Solar System', view: 'Solar System view', range: [10.6, 18.2], focus: 'sun' },
-  { id: 'blackhole', file: './scenes/blackhole.js', name: 'Sgr A*', view: 'black hole view', range: [10.6, 18.2], focus: 'sgra' },
+  { id: 'solar', file: './scenes/solarsystem.js', name: 'Solar System', view: 'Solar System view', range: [SCALE_MIN, 18.2], group: 'solar' },
+  { id: 'blackhole', file: './scenes/blackhole.js', name: 'Sgr A*', view: 'black hole view', range: [10.6, 18.2], group: 'sgra' },
+  // Full-screen overlay for the epochs no camera could photograph: the first 400,000 years (an opaque,
+  // homogeneous plasma at every scale) and the dark far future. Drawn last, on top of whatever is below.
+  { id: 'epochs', file: './scenes/epochs.js', name: 'Early universe', view: 'early and late universe view', range: [SCALE_MIN, SCALE_MAX], overlay: true },
 ].map((d) => ({ ...d, status: 'idle', Ctor: null, inst: null, opacity: 0, widthUnits: 0 }));
 const BUILD_MARGIN = 0.5; // decades
 
 // Crossfade opacities from the zoom table in SPEC.md. fb = focus blend (0 = Sun, 1 = Sgr A*).
+const LOG_OVERLAY_EARLY = 16.6;  // until ~1.3 Gyr: plasma, first light, dark ages, cosmic dawn
+const LOG_OVERLAY_LATE = 19.3;   // from ~6e11 yr: the long dark
 function sceneOpacity(id, s, fb) {
   switch (id) {
+    case 'epochs': return state.logT < LOG_OVERLAY_EARLY || state.logT > LOG_OVERLAY_LATE ? 1 : 0;
     case 'cosmicweb': return ramp(23.2, 23.8, s);
     case 'galaxy': return ramp(23.8, 23.2, s) * ramp(17.6, 18.2, s);
     case 'solar': return ramp(18.2, 17.6, s) * (1 - fb);
@@ -56,7 +64,7 @@ function readHash() {
     const f = p.get('f');
     if (Number.isFinite(t)) out.logT = clamp(t, LOGT_MIN, LOGT_MAX);
     if (Number.isFinite(s)) out.logScale = clamp(s, SCALE_MIN, SCALE_MAX);
-    if (f === 'sun' || f === 'sgra') out.focus = f;
+    if (isFocus(f)) out.focus = f;
   } catch (e) { /* malformed hash: ignore */ }
   return out;
 }
@@ -66,18 +74,25 @@ const state = {
   logT: hash.logT ?? LOGT_NOW,
   t: 0,
   logScale: hash.logScale ?? 21.6,
-  focus: hash.focus ?? 'sun',
+  focus: hash.focus ?? 'earth',
   playing: false,
-  rate: 0.5,
+  rate: 1,          // show-clock seconds per wall second (negative = rewinding); see pacing.js
+  beat: null,       // the event playback is dwelling on, if any
   cosmo: null,
   params: null,
   realTime: 0,
 };
 state.t = Math.pow(10, state.logT);
 
-const orbit = { yaw: DEFAULT_YAW, pitch: DEFAULT_PITCH, resetting: false };
+const paceCtx = { scene: 'galaxy' };
+const orbit = { yaw: DEFAULT_YAW, pitch: DEFAULT_PITCH, resetting: false, ty: DEFAULT_YAW, tp: DEFAULT_PITCH };
+let viewPending = true;   // ask the scene for a flattering view of the focus body once it is ready
 let zoomTarget = null;
 let focusBlend = state.focus === 'sgra' ? 1 : 0;
+// Within the Solar System the camera glides from one body to the next.
+let solarFocus = isSolarFocus(state.focus) ? state.focus : 'earth';
+let solarPrev = solarFocus;
+let solarMix = 1;
 
 function setTime(logT) {
   if (!Number.isFinite(logT)) return;
@@ -86,15 +101,17 @@ function setTime(logT) {
 }
 function setScale(s) {
   if (!Number.isFinite(s)) return;
-  state.logScale = clamp(s, SCALE_MIN, SCALE_MAX);
+  state.logScale = clamp(s, focusMinScale(state.focus), SCALE_MAX);
 }
 
 const actions = {
   setTime,
+  // Step by `seconds` of show clock, so a key press moves a sensible distance in every era.
+  stepTime(seconds) { setTime(advance(state.logT, seconds, paceCtx)); },
   setScale(s) { zoomTarget = null; setScale(s); },
   zoomBy(d) { zoomTarget = null; setScale(state.logScale + d); },
   zoomTo(s) {
-    s = clamp(s, SCALE_MIN, SCALE_MAX);
+    s = clamp(s, focusMinScale(state.focus), SCALE_MAX);
     if (reducedMotion) { setScale(s); zoomTarget = null; } else zoomTarget = s;
   },
   cancelZoomAnim() { zoomTarget = null; },
@@ -102,7 +119,7 @@ const actions = {
     if (p && ((state.rate > 0 && state.logT >= LOGT_MAX) || (state.rate < 0 && state.logT <= LOGT_MIN))) return;
     state.playing = !!p;
   },
-  setFocus(f) { if (f === 'sun' || f === 'sgra') state.focus = f; },
+  setFocus(f) { applyFocus(f); },
   orbit(dYaw, dPitch) {
     orbit.resetting = false;
     orbit.yaw += dYaw;
@@ -110,9 +127,31 @@ const actions = {
   },
   resetOrbit() {
     ui.stopInertia();
-    if (reducedMotion) { orbit.yaw = DEFAULT_YAW; orbit.pitch = DEFAULT_PITCH; } else orbit.resetting = true;
+    const pv = preferredView();
+    orbit.ty = pv ? pv.yaw : DEFAULT_YAW;
+    orbit.tp = pv ? clamp(pv.pitch, -PITCH_LIMIT, PITCH_LIMIT) : DEFAULT_PITCH;
+    if (reducedMotion) { orbit.yaw = orbit.ty; orbit.pitch = orbit.tp; } else orbit.resetting = true;
   },
 };
+
+// The Solar System scene can suggest where to look from (day side, sunlit face of the rings).
+function preferredView() {
+  if (state.logScale > 12.5 || state.focus === 'sgra' || state.focus === 'sun') return null;
+  const def = SCENES.find((d) => d.id === 'solar');
+  if (!def || !def.inst || typeof def.inst.preferredView !== 'function') return null;
+  try { return def.inst.preferredView(state); } catch (e) { return null; }
+}
+
+function applyFocus(f) {
+  if (!isFocus(f) || f === state.focus) return;
+  if (isSolarFocus(f)) {
+    if (f !== solarFocus) { solarPrev = solarFocus; solarFocus = f; solarMix = reducedMotion ? 1 : 0; }
+  }
+  state.focus = f;
+  viewPending = true;
+  const min = focusMinScale(f);
+  if (state.logScale < min || (zoomTarget !== null && zoomTarget < min)) actions.zoomTo(Math.max(min, state.logScale));
+}
 
 const ui = createUI({ state, actions, reducedMotion });
 
@@ -186,6 +225,7 @@ async function boot() {
       ERAS: Array.isArray(m.ERAS) ? m.ERAS : [],
       MILESTONES: Array.isArray(m.MILESTONES) ? m.MILESTONES : [],
       REFERENCES: m.REFERENCES || {},
+      SCENE_NOTES: m.SCENE_NOTES || {},
       eraAt: typeof m.eraAt === 'function' ? m.eraAt : null,
     };
   } else {
@@ -195,7 +235,7 @@ async function boot() {
   }
   ui.setMilestones(eras.MILESTONES);
   ui.setEras(eras.ERAS);
-  ui.setReferences(eras.REFERENCES);
+  ui.setReferences(eras.REFERENCES, eras.SCENE_NOTES);
 
   try {
     renderer = new THREE.WebGLRenderer({
@@ -243,6 +283,7 @@ async function boot() {
     setTime(logT) { setTime(logT); },
     setScale(s) { actions.setScale(s); },
     setFocus(f) { actions.setFocus(f); },
+    pacing: { advance, beatAt, cosmicRate },
     scenes: Object.fromEntries(SCENES.map((d) => [d.id, null])),
   };
 
@@ -339,15 +380,17 @@ const dir = new THREE.Vector3();
 const target = new THREE.Vector3();
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
-const proxySun = {};
-const proxySgra = {};
+const tmpC = new THREE.Vector3();
+const proxy = {};
 
 function cameraDirection(out) {
   const cp = Math.cos(orbit.pitch);
   return out.set(cp * Math.sin(orbit.yaw), Math.sin(orbit.pitch), cp * Math.cos(orbit.yaw));
 }
 
-function readOffset(inst, st, out) {
+function readOffset(inst, focus, out) {
+  let st = state;
+  if (focus !== state.focus) { Object.assign(proxy, state); proxy.focus = focus; st = proxy; }
   const v = inst.focusOffset(st);
   if (v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z)) out.set(v.x, v.y, v.z);
   else out.set(0, 0, 0);
@@ -359,11 +402,15 @@ function sceneTarget(def, out) {
   out.set(0, 0, 0);
   const inst = def.inst;
   if (!inst || typeof inst.focusOffset !== 'function') return out;
-  if (focusBlend <= 0.001 || focusBlend >= 0.999) return readOffset(inst, state, out);
-  Object.assign(proxySun, state); proxySun.focus = 'sun';
-  Object.assign(proxySgra, state); proxySgra.focus = 'sgra';
-  readOffset(inst, proxySun, tmpA);
-  readOffset(inst, proxySgra, tmpB);
+  if (focusBlend >= 0.999) return readOffset(inst, 'sgra', out);
+  readOffset(inst, solarFocus, tmpA);
+  if (solarMix < 1) {
+    const k = solarMix * solarMix * (3 - 2 * solarMix);
+    readOffset(inst, solarPrev, tmpC);
+    tmpA.lerpVectors(tmpC, tmpA, k);
+  }
+  if (focusBlend <= 0.001) return out.copy(tmpA);
+  readOffset(inst, 'sgra', tmpB);
   return out.lerpVectors(tmpA, tmpB, focusBlend);
 }
 
@@ -378,6 +425,9 @@ function placeCamera(def) {
   camera.lookAt(target);
   camera.near = dist / 1000;
   camera.far = dist * 1000;
+  // A scene may need distant things kept inside the frustum (the Sun, seen from a close-up of a planet).
+  const minFar = def.inst && def.inst.minFarUnits;
+  if (minFar > 0) camera.far = Math.max(camera.far, camera.position.length() + minFar);
   camera.aspect = cssW / cssH;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -387,7 +437,8 @@ function placeCamera(def) {
 
 /* ------------------------------------------------------------------ loop */
 
-const view = { opacity: 1, camera: null, widthUnits: 1, dt: 0, aspect: 1, pixelRatio: 1, height: 1 };
+const view = { opacity: 1, camera: null, widthUnits: 1, dt: 0, aspect: 1, pixelRatio: 1, height: 1, logScale: 21, sceneId: 'galaxy', cssWidth: 1, cssHeight: 1 };
+
 let lastCosmoLogT = NaN;
 let cosmoFailed = false;
 let hashTimer = 0;
@@ -401,13 +452,18 @@ function collectLabels(def) {
   try { list = def.inst.labels(state, view); } catch (e) { return; }
   if (!Array.isArray(list)) return;
   for (const L of list) {
-    if (!L || !L.text || !L.position) continue;
+    if (!L || !L.text) continue;
+    if (L.screen) { // already in screen space: fractions of the viewport
+      labels.push({ text: String(L.text), x: L.screen.x * cssW, y: L.screen.y * cssH, priority: Number(L.priority) || 0, opacity: def.opacity * (L.opacity ?? 1), scene: def.id });
+      continue;
+    }
+    if (!L.position) continue;
     projected.copy(L.position).project(camera);
     if (!(projected.z > -1 && projected.z < 1)) continue;
     const x = (projected.x * 0.5 + 0.5) * cssW;
     const y = (-projected.y * 0.5 + 0.5) * cssH;
     if (x < -20 || x > cssW + 20 || y < -20 || y > cssH + 20) continue;
-    labels.push({ text: String(L.text), x, y, priority: Number(L.priority) || 0, opacity: def.opacity, scene: def.id });
+    labels.push({ text: String(L.text), x, y, priority: Number(L.priority) || 0, opacity: def.opacity * (L.opacity ?? 1), scene: def.id });
   }
 }
 
@@ -433,10 +489,11 @@ function frame(now) {
   // Inputs and animations
   ui.tick(dt);
   if (state.playing) {
-    const n = state.logT + state.rate * dt;
+    const n = advance(state.logT, state.rate * dt, paceCtx);
     setTime(n);
     if (n >= LOGT_MAX || n <= LOGT_MIN) state.playing = false;
   }
+  state.beat = beatAt(state.logT, paceCtx);
   if (zoomTarget !== null) {
     const k = 1 - Math.exp(-dt * 5);
     setScale(state.logScale + (zoomTarget - state.logScale) * k);
@@ -445,16 +502,25 @@ function frame(now) {
   if (orbit.resetting) {
     const k = 1 - Math.exp(-dt * 6);
     const twoPi = Math.PI * 2;
-    const dyaw = ((((DEFAULT_YAW - orbit.yaw) % twoPi) + 3 * Math.PI) % twoPi) - Math.PI;
+    const dyaw = ((((orbit.ty - orbit.yaw) % twoPi) + 3 * Math.PI) % twoPi) - Math.PI;
     orbit.yaw += dyaw * k;
-    orbit.pitch += (DEFAULT_PITCH - orbit.pitch) * k;
-    if (Math.abs(dyaw) < 1e-3 && Math.abs(DEFAULT_PITCH - orbit.pitch) < 1e-3) {
-      orbit.yaw = DEFAULT_YAW; orbit.pitch = DEFAULT_PITCH; orbit.resetting = false;
+    orbit.pitch += (orbit.tp - orbit.pitch) * k;
+    if (Math.abs(dyaw) < 1e-3 && Math.abs(orbit.tp - orbit.pitch) < 1e-3) {
+      orbit.yaw = orbit.ty; orbit.pitch = orbit.tp; orbit.resetting = false;
     }
+  }
+  if (viewPending) {
+    const pv = preferredView();
+    if (pv) {
+      viewPending = false;
+      orbit.ty = pv.yaw; orbit.tp = clamp(pv.pitch, -PITCH_LIMIT, PITCH_LIMIT);
+      if (reducedMotion || state.realTime < 1.5) { orbit.yaw = orbit.ty; orbit.pitch = orbit.tp; } else orbit.resetting = true;
+    } else if (state.focus === 'sgra' || state.focus === 'sun') viewPending = false;
   }
   const fbTarget = state.focus === 'sgra' ? 1 : 0;
   focusBlend = reducedMotion ? fbTarget : focusBlend + (fbTarget - focusBlend) * (1 - Math.exp(-dt * 6));
   if (Math.abs(focusBlend - fbTarget) < 1e-3) focusBlend = fbTarget;
+  if (solarMix < 1) solarMix = Math.min(1, solarMix + dt / 1.6);
 
   // Physics snapshot (pure function of t)
   if (state.logT !== lastCosmoLogT) {
@@ -475,11 +541,21 @@ function frame(now) {
   let dominant = null;
   for (const def of SCENES) {
     def.opacity = sceneOpacity(def.id, s, focusBlend);
-    const wantFocus = !def.focus || def.focus === state.focus || def.opacity > 0.001;
+    const wantFocus = !def.group || (def.group === 'sgra') === (state.focus === 'sgra') || def.opacity > 0.001;
     const near = s >= def.range[0] - BUILD_MARGIN && s <= def.range[1] + BUILD_MARGIN;
+    if (def.overlay) {
+      // Load the overlay a little before it is needed.
+      if (def.opacity > 0 || state.logT < LOG_OVERLAY_EARLY + 0.6 || state.logT > LOG_OVERLAY_LATE - 0.6) ensureScene(def);
+      continue;
+    }
     if (near && wantFocus) ensureScene(def);
     if (!dominant || def.opacity > dominant.opacity) dominant = def;
   }
+  paceCtx.scene = dominant ? dominant.id : 'galaxy';
+  view.logScale = s;
+  view.sceneId = paceCtx.scene;
+  view.cssWidth = cssW;
+  view.cssHeight = cssH;
 
   // Render: clear once, then each visible scene back-to-front with a depth clear in between.
   renderer.setRenderTarget(null);
@@ -491,13 +567,18 @@ function frame(now) {
   view.camera = camera;
   let first = true;
   labels.length = 0;
+  // While the overlay hides everything (the opaque early universe), the scenes below have nothing to name.
+  const ovDef = SCENES[SCENES.length - 1];
+  let sceneCaption = '';
+  const veiled = ovDef.overlay && ovDef.opacity > 0 && ovDef.inst && state.logT < 14.2;
   for (const def of SCENES) {
     if (def.opacity <= 0.001 || def.status !== 'ready' || !def.inst) continue;
     try {
       view.widthUnits = placeCamera(def);
       view.opacity = def.opacity;
       def.inst.update(state, view);
-      if (typeof def.inst.labels === 'function') collectLabels(def);
+      if (typeof def.inst.labels === 'function' && (def.overlay || !veiled)) collectLabels(def);
+      if (!def.overlay && !veiled && def.inst.caption && def.opacity > 0.6) sceneCaption = String(def.inst.caption);
     } catch (err) {
       sceneError(def, err, 'update');
       continue;
@@ -514,17 +595,23 @@ function frame(now) {
 
   let sceneName = dominant ? dominant.name : '';
   if (dominant && dominant.id === 'galaxy' && s > 22.4) sceneName = 'Local Group';
+  if (dominant && dominant.id === 'cosmicweb' && s > 26.2) sceneName = 'Observable universe';
+  if (dominant && dominant.id === 'solar' && state.focus !== 'sun' && s < 11.2 && FOCUS_BY_ID[state.focus]) sceneName = FOCUS_BY_ID[state.focus].label;
   // Is the scene behind the text bright? Every view shows the glowing plasma before recombination,
   // white-hot early on and still a light orange at ~3000 K; after that the scenes are dark.
   const Tr = state.cosmo && state.cosmo.Tcmb;
-  const bright = !first && Tr > 2800;
-  ui.update({ era: currentEra(), sceneId: dominant ? dominant.id : 'galaxy', sceneName, bright, labels });
+  let bright = !first && Tr > 2800;
+  const ov = SCENES.find((d) => d.overlay);
+  if (ov && ov.inst && ov.opacity > 0 && Number.isFinite(ov.inst.brightness)) bright = ov.inst.brightness > 0.42;
+  const resolution = cosmicRate(state.logT, paceCtx, 1);
+  const rate = state.playing ? resolution * Math.abs(state.rate) : 0;
+  ui.update({ era: currentEra(), sceneId: dominant ? dominant.id : 'galaxy', sceneName, bright, labels, beat: state.beat, caption: sceneCaption, rate, resolution });
 
   // Shareable URL hash, throttled
   hashTimer += dt;
   if (hashTimer > 0.5) {
     hashTimer = 0;
-    const h = `#t=${state.logT.toFixed(5)}&s=${state.logScale.toFixed(2)}&f=${state.focus}`;
+    const h = `#t=${state.logT.toFixed(9)}&s=${state.logScale.toFixed(2)}&f=${state.focus}`;
     if (h !== lastHash) {
       lastHash = h;
       try { history.replaceState(null, '', h); } catch (e) { /* some embeds forbid it */ }
@@ -536,7 +623,7 @@ window.addEventListener('hashchange', () => {
   const h = readHash();
   if (h.logT !== undefined) setTime(h.logT);
   if (h.logScale !== undefined) actions.setScale(h.logScale);
-  if (h.focus) state.focus = h.focus;
+  if (h.focus) applyFocus(h.focus);
 });
 
 boot().catch((e) => {
