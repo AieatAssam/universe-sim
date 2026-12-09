@@ -29,7 +29,7 @@
 //       372,000 yr    Recombination: the fog clears. The CMB anisotropies are revealed (procedural Gaussian
 //                     field, shown in Planck-style false colour at a contrast of ~1e5), then the true glow
 //                     reddens into the infrared and fades: the dark ages. The scenes underneath take over.
-// (b) The far future (Dyson 1979, Rev. Mod. Phys. 51, 447; Adams & Laughlin 1997, Rev. Mod. Phys. 69, 337,
+// (b) The far future (Adams & Laughlin 1997, Rev. Mod. Phys. 69, 337,
 //     arXiv:astro-ph/9701131), drawn additively over the other scenes. All of it is extrapolation:
 //       1e14..1e40 yr Degenerate era: cooling white dwarfs, brown dwarfs and neutron stars. Rare flashes when
 //                     brown dwarfs collide and ignite a new red dwarf, or white dwarfs merge as supernovae.

@@ -43,7 +43,7 @@ Staged after Schröder and Smith (2008), and slowed down so that you can see it.
 | | |
 |---|---|
 | ![Red giant Sun](docs/screenshots/red-giant-sun.jpg) 7.59 billion years from now. The Sun, 256 times wider, swallows the inner planets. | ![Helium-burning Sun](docs/screenshots/helium-sun.jpg) After the helium flash: a steady orange giant for about 100 million years. |
-| ![Planetary nebula](docs/screenshots/planetary-nebula.jpg) The outer layers blow away as a planetary nebula. | ![White dwarf](docs/screenshots/white-dwarf.jpg) What is left: a white dwarf about 1.4 times as wide as Earth. |
+| ![Planetary nebula](docs/screenshots/planetary-nebula.jpg) The outer layers blow away as a planetary nebula. | ![White dwarf](docs/screenshots/white-dwarf.jpg) What is left: a white dwarf about 1.5 times as wide as Earth. |
 
 ## Zoom in on anything
 
@@ -76,7 +76,7 @@ Zoomed all the way out, the simulation shows the whole observable universe with 
 
 ## The research behind it
 
-Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 107 references. Among them:
+Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 116 references. Among them:
 
 - Expansion history, ages, temperatures and horizons: Planck 2018, with the size of space at each era derived from it.
 - The Hubble tension: 67.4 km/s/Mpc from Planck, 73.0 from SH0ES (Riess et al. 2022), 70.4 from the Chicago-Carnegie programme with Hubble and JWST (Freedman et al. 2025).
@@ -89,7 +89,7 @@ Tap **Explain** in any era for a plain-language account, the key numbers, what y
 - Snowball Earth: Hoffman et al. (1998, 2017). The Moon's age (Barboni et al. 2017) and the argument over the age of Saturn's rings (Iess et al. 2019; Kempf et al. 2023; Crida et al. 2019; Hyodo et al. 2024).
 - The Sun's death: Schröder and Smith (2008); when Earth loses its oceans: Sackmann et al. (1993), Wolf and Toon (2015); whether the Sun makes a planetary nebula: Gesicki et al. (2018).
 - Milky Way and Andromeda: Sawala et al. (2025), who find close to a 50% chance of no merger in the next 10 billion years.
-- The far future: Dyson (1979), Adams and Laughlin (1997), Hawking (1974), Page (1976), and the Super-Kamiokande limit on proton decay.
+- The far future: Adams and Laughlin (1997), Hawking (1974), Page (1976), and the Super-Kamiokande limit on proton decay.
 
 ## What is real and what is not
 

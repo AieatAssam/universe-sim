@@ -55,15 +55,15 @@ export const T_LOCAL_GROUP_ISOLATED = 1.5e11 * YEAR;    // ~150 Gyr: light from 
 export const T_LAST_STARS_FORM = 1e12 * YEAR;           // interstellar gas exhausted after ~1 to 10 trillion yr (Adams & Laughlin 1997, abstract)
 export const T_STELLIFEROUS_END = 1e14 * YEAR;          // end of the stelliferous era, cosmological decade 14 (Adams & Laughlin 1997)
 export const T_SUN_BLACK_DWARF = 1e15 * YEAR;           // illustrative order of magnitude: white dwarf too cold to see. The oldest today (~1e10 yr) still shine (Fontaine+ 2001)
-export const T_PLANETS_DETACHED = 1e15 * YEAR;          // stellar encounters strip planets: 1e15 yr (Dyson 1979, eq. 18; A&L 1997, eq. 3.36)
-export const T_GALAXY_EVAPORATED = 1e20 * YEAR;         // stars evaporate from galaxies in 1e19 to 1e20 yr (A&L 1997, eq. 3.3; Dyson 1979 gives 1e19)
+export const T_PLANETS_DETACHED = 1e15 * YEAR;          // stellar encounters strip planets: 1e15 yr (Adams & Laughlin 1997, eq. 3.36)
+export const T_GALAXY_EVAPORATED = 1e20 * YEAR;         // stars evaporate from galaxies in 1e19 to 1e20 yr (Adams & Laughlin 1997, eq. 3.3)
 // Proton decay is HYPOTHETICAL. Super-Kamiokande: tau/B(p -> e+ pi0) > 2.4e34 yr at 90% confidence (Takenaka+ 2020).
 export const T_PROTON_DECAY_START = 1e34 * YEAR;         // illustrative: just below the experimental lower limit
 export const T_PROTON_DECAY_END = 1e40 * YEAR;          // illustrative: A&L 1997 take tau_p ~ 1e37 yr, which destroys white dwarfs by ~1e39 yr
 // Hawking evaporation (Hawking 1974): lifetime = G^2 M^3 / (3 alpha hbar c^4), where Page (1976) computes the
 // emitted power alpha hbar c^6 / (G^2 M^2). Page finds alpha = 2.0e-4 with 81% in neutrinos, which he took to be
 // massless. Holes this cold cannot emit massive neutrinos, so we keep his photons and gravitons (19%):
-// alpha = 3.8e-5, giving 1.1e67 yr (M/Msun)^3 (derived). Published round numbers run from 1e64 yr (Dyson 1979)
+// alpha = 3.8e-5, giving 1.1e67 yr (M/Msun)^3 (derived). Published round numbers run from about 3e63 yr (Hawking 1974)
 // and 1e65 yr (Adams & Laughlin 1997) to 2e66 yr (Page's full rate), so only the order of magnitude is meaningful.
 export const SGRA_MASS_MSUN = 4.3e6;                    // 4.30e6 Msun (GRAVITY Collaboration 2022)
 export const SGRA_RS = 1.27e10;                         // Schwarzschild radius 2GM/c^2 for that mass, m (derived)
