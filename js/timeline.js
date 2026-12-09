@@ -20,9 +20,9 @@ export const T_PLANCK = 5.39e-44;       // Planck time, 5.391247e-44 s (CODATA 2
 export const T_INFLATION_START = 1e-36; // illustrative: the time of inflation is not measured (Guth 1981 for the idea)
 export const T_INFLATION_END = 1e-32;   // illustrative, as above
 export const T_ELECTROWEAK = 1e-11;     // electroweak crossover at 159.5 GeV (D'Onofrio & Rummukainen 2016); reached at ~9e-12 s in js/cosmology.js (derived)
-export const T_QCD = 1e-5;              // quark-hadron crossover at 156.5 MeV (HotQCD 2019); ~1e-5 s in js/cosmology.js (derived)
+export const T_QCD = 3e-5;              // quark-hadron crossover at 156.5 MeV (HotQCD 2019, arXiv:1812.08235); reached at 2.9e-5 s in js/cosmology.js (derived)
 export const T_NEUTRINO_DECOUPLE = 1;   // neutrinos decouple at ~1 MeV, about 1 s (Kolb & Turner 1990)
-export const T_BBN_START = 10;          // illustrative start of the nucleosynthesis era; most helium forms at ~3 min (Cyburt+ 2016)
+export const T_BBN_START = 10;          // illustrative start of the nucleosynthesis era; most helium is made within the first few minutes (PDG 2024, Big-Bang nucleosynthesis review)
 export const T_BBN_END = 1200;          // ~20 min: nuclear reactions have frozen out (Cyburt+ 2016)
 export const T_EQUALITY = 51000 * YEAR; // matter-radiation equality, z_eq = 3387 (Planck 2018); time derived
 export const T_RECOMB = 372000 * YEAR;  // last scattering, z* = 1089.8 (Planck 2018); time derived
