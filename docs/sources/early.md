@@ -9,7 +9,7 @@ How to read the table:
 - **Result** is "verified" or "corrected: old -> new".
 - Statements that only describe how the picture is drawn (for example "the brightness is compressed") are design statements, not claims about nature, and are not listed unless they contain a physical number.
 
-Fetched documents, with short names used below:
+Fetched documents, with short names used below. These rows are sources, not claims. All 20 concrete URLs re-fetched December 2026 and returned HTTP 200; the arXiv API and OpenAlex rows are query templates (checked: verified).
 
 | Short name | URL fetched |
 |---|---|
