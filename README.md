@@ -8,7 +8,7 @@ The whole universe in a browser tab, from 10⁻⁴³ seconds after the Big Bang 
 
 ## The Big Bang
 
-The first 400,000 years fill the whole screen, because the early universe looked the same everywhere. The Big Bang is shown as what theory says it was: not an explosion from a point, but a flash that happened everywhere at once when inflation ended.
+Until the cosmic microwave background escapes, 372,000 years after the Big Bang, the universe fills the whole screen, because it looked the same everywhere. The Big Bang is shown as what theory says it was: not an explosion from a point, but a flash that happened everywhere at once when inflation ended.
 
 | | |
 |---|---|
@@ -76,7 +76,7 @@ Zoomed all the way out, the simulation shows the whole observable universe with 
 
 ## The research behind it
 
-Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 116 references. Among them:
+Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 122 references. Among them:
 
 - Expansion history, ages, temperatures and horizons: Planck 2018, with the size of space at each era derived from it.
 - The Hubble tension: 67.4 km/s/Mpc from Planck, 73.0 from SH0ES (Riess et al. 2022), 70.4 from the Chicago-Carnegie programme with Hubble and JWST (Freedman et al. 2025).
@@ -91,13 +91,15 @@ Tap **Explain** in any era for a plain-language account, the key numbers, what y
 - Milky Way and Andromeda: Sawala et al. (2025), who find close to a 50% chance of no merger in the next 10 billion years.
 - The far future: Adams and Laughlin (1997), Hawking (1974), Page (1976), and the Super-Kamiokande limit on proton decay.
 
+Every claim in the app is logged against the source it was checked in, with the address that was read, in three ledgers: [`docs/sources/early.md`](docs/sources/early.md) (the first eras), [`docs/sources/late.md`](docs/sources/late.md) (later eras, view notes and planet facts) and [`docs/sources/scenes.md`](docs/sources/scenes.md) (labels, captions and catalogue positions in each view, and this README).
+
 ## What is real and what is not
 
 Every era's Explain sheet lists the liberties its picture takes. The main ones:
 
 - Particles in the early universe are symbols, far too few and far too large. The real plasma was featureless, and far too bright to look at.
 - The map of the universe is a map, not a photograph: it shows every place at the same moment, in comoving coordinates.
-- Structure growth uses the Zel'dovich approximation, not a full N-body simulation. Named structures are placed from published maps and are approximate.
+- Structure growth uses the Zel'dovich approximation, not a full N-body simulation. Named structures are placed from published positions (cluster redshifts from NED, turned into distances with the simulation's cosmology) and maps; the chains between clusters, some void centres and the sky positions of the debated giant structures are illustrative.
 - Orbits and rotation run at a watchable speed, not to scale with the timeline. Moons keep their true period ratios.
 - Planets, moons and stars are drawn larger than life at wide zoom and shrink to true size as you zoom in.
 - Earth's past and future faces are reconstructions. The continents are today's map bent out of shape, not real palaeogeography. The early ocean on Mars is a possibility, not a fact.

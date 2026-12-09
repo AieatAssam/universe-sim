@@ -65,7 +65,7 @@ export const BEATS = [
   beat('hb', 'Helium burning: a smaller, steadier Sun', T_SUN_HB_START, T_SUN_HB_END, 5, SOLAR),
   beat('agb', 'A second swelling, with thermal pulses', T_SUN_HB_END, T_SUN_AGB_TIP, 10, SOLAR),
   beat('nebula', 'The Sun sheds its outer layers: a planetary nebula', T_SUN_AGB_TIP, T_SUN_PN_END, 16, SOLAR),
-  beat('whitedwarf', 'A white dwarf remains, cooling for ever', T_SUN_PN_END, T_SUN_PN_END + 1 * GYR, 5, SOLAR),
+  beat('whitedwarf', 'A white dwarf remains and slowly cools', T_SUN_PN_END, T_SUN_PN_END + 1 * GYR, 5, SOLAR),
   beat('laststars', 'The last stars burn out', T_STELLIFEROUS_END * 0.1, T_STELLIFEROUS_END * 2, 6),
   beat('protons', 'If protons decay, matter itself dissolves', T_PROTON_DECAY_START, T_PROTON_DECAY_END, 6),
   beat('sgra', 'Sgr A* evaporates in a final flash', T_SGRA_EVAPORATED * 0.5, T_SGRA_EVAPORATED * 1.05, 8, ['blackhole']),
