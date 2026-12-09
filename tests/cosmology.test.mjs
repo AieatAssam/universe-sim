@@ -143,7 +143,8 @@ test('every reference has a url and required fields; every reference is used', (
   const used = new Set([...ERAS.flatMap(e => e.refs), ...Object.values(SCENE_NOTES).flatMap(n => n.refs)]);
   for (const [id, r] of Object.entries(REFERENCES)) {
     for (const k of ['authors', 'year', 'title', 'journal', 'url']) assert.ok(r[k], `${id}.${k}`);
-    assert.ok(/^https:\/\//.test(r.url), `${id} url`);
+    // https everywhere, except the RECONS list, whose server offers only plain http
+    assert.ok(/^https:\/\//.test(r.url) || (id === 'recons2012' && r.url === 'http://www.recons.org/TOP100.posted.htm'), `${id} url`);
     assert.ok(used.has(id), `${id} unused`);
   }
 });

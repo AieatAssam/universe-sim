@@ -197,3 +197,10 @@ ledger. The Explain sheet makes no numerical claim about those stars; it only di
 brightness are illustrative.
 
 Nothing in scope is left unverified.
+
+## Nearest-star references (added after the pass)
+
+| Claim | Source | Verified at | Result |
+|---|---|---|---|
+| Nearest stars at measured positions and distances | recons2012 | http://www.recons.org/TOP100.posted.htm (fetched; the server offers only http) | verified |
+| Star colours from mean temperature per spectral type | pecaut2013 | https://arxiv.org/abs/1307.2657 (title and authors); https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt (table fetched) | verified |
