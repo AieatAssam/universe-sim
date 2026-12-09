@@ -705,7 +705,9 @@ void main() {
 // Nearest stars: RA (h), Dec (deg), distance (ly), colour temperature (K), relative size (a drawing choice).
 // Positions and trigonometric parallaxes: ESA Gaia archive (gea.esac.esa.int, queried December 2026), Gaia DR3
 // (Gaia Collaboration 2023, A&A 674, A1) for faint stars, Hipparcos new reduction (van Leeuwen 2007, A&A 474, 653)
-// for bright stars that saturate Gaia. Distance = 3261.56 ly / parallax in mas. Temperature is the mean dwarf Teff for the catalogued spectral
+// for bright stars that saturate Gaia. Distance = 3261.56 ly / parallax in mas. Spectral types: NStars (Gray et al. 2003 AJ 126, 2048; 2006 AJ 132, 161) for
+// stars earlier than M0, the Kirkpatrick, Henry & McCarthy (1991, ApJS 77, 417) M-dwarf sequence for red dwarfs.
+// Temperature is the mean dwarf Teff for that spectral
 // type (given after each name) from Mamajek, "A Modern Mean Dwarf Stellar Color and Effective Temperature
 // Sequence", version 2022.04.16 (after Pecaut & Mamajek 2013, ApJS 208, 9),
 // https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt ; it only sets the colour drawn.

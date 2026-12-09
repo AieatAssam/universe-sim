@@ -199,5 +199,6 @@ Nothing in scope is left unverified.
 
 | Claim | Source | Verified at | Result |
 |---|---|---|---|
+| NEAR_STARS spectral types | gray2003, gray2006, kirkpatrick1991 | NStars titles checked via the arXiv API; Kirkpatrick 1991 via ADS. Used only to pick a drawn colour | verified |
 | Nearest stars at measured positions and distances | gaia2023, vanleeuwen2007 | https://arxiv.org/abs/2208.00211 ; https://arxiv.org/abs/0708.1752 (titles checked via the arXiv API) | verified |
 | Star colours from mean temperature per spectral type | pecaut2013 | https://arxiv.org/abs/1307.2657 (title and authors); https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt (table fetched) | verified |
