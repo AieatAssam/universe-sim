@@ -214,3 +214,10 @@ From GRAVITY 2022 (M = 4.297e6 Msun, R0 = 8277 pc) with CODATA 2018 G and c: r_s
 ## Galaxy re-check (December 2026)
 
 M31 timing orbit recomputed from the code's own inputs (r = 761 kpc, Li et al. 2021; eta = 4.1; age 13.787 Gyr, Planck 2018): semi-major axis 483 kpc, first passage in 3.83 Gyr (van der Marel et al. 2012: 3.87 Gyr), approach speed 88 km/s against the measured 109 km/s. This matches the disclosed approximation in galaxy.js ("~3.8 Gyr", "~90 km/s") (verified).
+
+## Galaxy switch-on in the universe map (December 2026)
+
+| Claim | Source | Check | Status |
+|---|---|---|---|
+| Galaxies light up where density has collapsed, densest first | press1974 | Crossref 10.1086/152650: title, ApJ 187, 425; collapse threshold delta_c = 1.686 | verified |
+| "about one in a hundred points is lit at 300 million years" | derived: cosmicweb.js | threshold 1.686/(8.8 D), D(300 Myr) = 0.0859 from cosmology.js, gives nu_c = 2.23 (about 1.3% of a Gaussian field above it); 8.8 is a visual choice | illustrative |

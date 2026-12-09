@@ -948,7 +948,8 @@ export function createUI({ state, actions, reducedMotion = false }) {
     const timeStr = formatTime(state.logT, res);
     setText(el.time, timeStr);
     const rel = formatRelative(state.logT, res);
-    const beatText = info.beat ? info.beat.label : (info.caption || '');
+    let beatText = info.beat ? info.beat.label : (info.caption || '');
+    if (era && beatText === era.tagline) beatText = ''; // no need to repeat the subtitle just above
     if (el.beat.__raw !== beatText) { setText(el.beat, beatText); el.beat.hidden = !beatText; lastHudH = -1; }
     const rateText = formatRate(info.rate);
     if (el.rate.__raw !== rateText) { setText(el.rate, rateText); if (el.rateRow.hidden !== !rateText) { el.rateRow.hidden = !rateText; lastHudH = -1; } }
