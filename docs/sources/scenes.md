@@ -202,3 +202,7 @@ Nothing in scope is left unverified.
 | NEAR_STARS spectral types | gray2003, gray2006, reid1995, hawley1996 | Checked per star, Dec 2026, against VizieR J/AJ/126/2048, J/AJ/132/161 (NStars) and III/198 (Palomar/MSU) via vizier.idia.ac.za: Alpha Cen A G2 V, Sirius A0mA1 Va, Procyon F5 IV-V, Eps Eri K2 V, Tau Cet G8.5 V, 61 Cyg A K5 V; Gl 551 M5.5, Gl 699 M4, Gl 406 M5.5, Gl 411 M2, Gl 65A M5.5, Gl 729 M3.5. Proxima (was M5) and Barnard (was M3.5) corrected, colours now 2930 K and 3210 K (Mamajek table) | corrected |
 | Nearest stars at measured positions and distances | gaia2023, vanleeuwen2007 | https://arxiv.org/abs/2208.00211 ; https://arxiv.org/abs/0708.1752 (titles checked via the arXiv API) | verified |
 | Star colours from mean temperature per spectral type | pecaut2013 | https://arxiv.org/abs/1307.2657 (title and authors); https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt (table fetched) | verified |
+
+## Cluster distance re-check (December 2026)
+
+Each NED redshift in `cosmicweb.js` was converted to comoving distance with `js/cosmology.js` (Planck 2018) and compared with the drawn distance: Centaurus 46.0, Hydra 54.7, Norma 71.7, Perseus 75.9, Coma 105.7, Leo 96.5, Ophiuchus 130.2, Hercules 160.3, A3558 211.9, Horologium-Reticulum 287.4, Corona Borealis 305.0, Bootes Void 226.3 Mpc: all within 1 Mpc of the drawn value (verified). Sloan Great Wall: z = 0.073 gives 318 Mpc, but it was drawn at Gott et al.'s 310 Mpc (their h); moved to 318 Mpc so the whole map uses one distance scale (corrected).

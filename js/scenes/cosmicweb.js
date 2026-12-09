@@ -302,7 +302,7 @@ const STRUCTURES = [
   { p: [[193.6, -29.0, 228], [201.99, -31.5, 212], [206.9, -32.9, 170]], R: 9, amp: 0.6, n: 5 }, // Shapley, extent along the line of sight (z 0.038..0.056, Boehringer+ 2025 Table 1)
   { p: [[49.75, -50.03, 287]], R: 14, amp: 0.62 },                                // Horologium-Reticulum supercluster: centre RA 03h19m, Dec -50 02 and cz 17,000..22,500 km/s (Fleenor+ 2005, AJ 130, 957, arXiv:astro-ph/0505361); mid cz 19,750 km/s -> z 0.066 -> 287 Mpc comoving with js/cosmology.js
   { p: [[231.3, 29.5, 305]], R: 11, amp: 0.72 },                                  // Corona Borealis supercluster: NED position of SCL 158 (RA 231.32, Dec +29.53); z = 0.07 (Batiste & Batuski 2013, MNRAS 436, 3331, arXiv:1310.0429) -> 305 Mpc comoving with js/cosmology.js
-  { p: [[140, 0, 300], [158, 0.5, 306], [176, 1.5, 312], [194, 2.5, 316], [208, 3, 320]], R: 9, amp: 0.66, n: 12 }, // Sloan Great Wall: RA 9h-14h, median 310 Mpc (Gott+ 2005); curve hand-traced
+  { p: [[140, 0, 308], [158, 0.5, 314], [176, 1.5, 320], [194, 2.5, 324], [208, 3, 328]], R: 9, amp: 0.66, n: 12 }, // Sloan Great Wall: RA 9h-14h, z = 0.073 (Gott+ 2005) -> 318 Mpc comoving with js/cosmology.js (Gott quote 310 Mpc for their h); curve hand-traced
   { p: [[230, -45, 175], [260, -62, 166], [310, -78, 160], [20, -75, 150], [55, -60, 130], [65, -45, 112]], R: 8, amp: 0.56, n: 16 }, // South Pole Wall (Pomarede+ 2020), hand-traced
   { p: [[45, 50, 250], [46, 25, 200], [55, 0, 175], [72, -25, 170], [88, -42, 185], [100, -58, 200], [110, -68, 190]], R: 9, amp: 0.56, n: 15 }, // Quipu (Boehringer+ 2025), hand-traced from their Figs 4 and 6: APPROXIMATE
   { p: [[319.5, 30.8, 19]], R: 15, amp: -0.55 },                                  // Local Void: midway between the Aquila-0.8 and Lacerta-2.4 minima of Tully+ 2019 (one Gaussian for a ~60 Mpc irregular void: APPROXIMATE)
@@ -324,7 +324,7 @@ const LABELS = [
   { text: 'Shapley Supercluster', p: [201.99, -31.5, 212], s: 700, w: [260, 2600], pri: 8 },
   { text: 'South Pole Wall', p: [310, -78, 160], s: 650, w: [250, 1700], pri: 6.5 },
   { text: 'Bootes Void', p: [222.5, 46, 226], s: 750, w: [300, 2000], pri: 6.5 },
-  { text: 'Sloan Great Wall', p: [176, 1.5, 312], s: 950, w: [380, 3200], pri: 7.5 },
+  { text: 'Sloan Great Wall', p: [176, 1.5, 320], s: 950, w: [380, 3200], pri: 7.5 },
   { text: 'Quipu', p: [80, -35, 178], s: 800, w: [330, 2200], pri: 6 },
   // Ho'oleilana centre from Tully+ 2023, SG [-24, 242, 58] Mpc -> RA 201.9, Dec +23.3, 250 Mpc (their H0 = 75
   // scale; about 277 Mpc on the H0 = 67.7 scale of this map). The shell itself (radius 155 Mpc) is not drawn.
