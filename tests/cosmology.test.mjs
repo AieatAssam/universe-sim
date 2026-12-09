@@ -146,12 +146,27 @@ test('every reference has a url and required fields; every reference is used', (
 });
 
 test('MILESTONES sorted, in range, short <= 10 chars', () => {
-  assert.ok(MILESTONES.length >= 12 && MILESTONES.length <= 18);
+  assert.ok(MILESTONES.length >= 12 && MILESTONES.length <= 24);
   MILESTONES.forEach((m, i) => {
     assert.ok(m.logT >= TL.LOGT_MIN && m.logT <= TL.LOGT_MAX, m.label);
     assert.ok(m.short.length <= 10, m.short);
     if (i > 0) assert.ok(m.logT > MILESTONES[i - 1].logT, `${m.label} out of order`);
   });
+});
+
+test('every era ref resolves; ADS search links are well formed; milestones name both ends of the Sun', () => {
+  for (const e of ERAS) for (const r of e.refs) assert.ok(REFERENCES[r], `${e.id}: unknown ref ${r}`);
+  for (const [id, r] of Object.entries(REFERENCES)) {
+    if (r.url.includes('adsabs.harvard.edu/search')) assert.ok(/q=title%3A%22/.test(r.url), `${id} ADS search`);
+  }
+  for (const m of MILESTONES) {
+    assert.ok(Number.isFinite(m.logT) && m.logT >= TL.LOGT_MIN && m.logT <= TL.LOGT_MAX, `${m.label} off the timeline`);
+    assert.ok(m.short.trim().split(/\s+/).length <= 3, `${m.short} too wordy`);
+  }
+  const at = (t) => MILESTONES.some((m) => Math.abs(m.logT - Math.log10(t)) < 1e-9);
+  for (const t of [TL.T_INFLATION_END, TL.T_MOON_IMPACT, TL.T_SUN_RGB_TIP, TL.T_SUN_AGB_TIP, TL.T_LAST_BH_EVAPORATED]) {
+    assert.ok(at(t), `no milestone at ${t}`);
+  }
 });
 
 test('eraAt', () => {

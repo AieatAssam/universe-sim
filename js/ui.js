@@ -123,8 +123,18 @@ export function formatRedshift(cosmo) {
     if (Math.abs(z) < 0.005) return ['Redshift', '0'];
     return ['Redshift', z < 10 ? z.toFixed(2) : nfInt.format(z)];
   }
-  if (L < 6) return ['Size of space', `${num(Math.pow(10, L))} times today`];
-  return ['Size of space', `${sci(L)} times today`];
+  // In the future light we emit today would arrive stretched: redshift tends to -1.
+  return ['Redshift', L < 2 ? (Math.pow(10, -L) - 1).toFixed(3).replace('-', '−') : '−1'];
+}
+
+// How big space is compared with today (the scale factor a).
+export function formatSpace(cosmo) {
+  const L = cosmo && cosmo.logA;
+  if (!Number.isFinite(L)) return '-';
+  if (Math.abs(L) < 0.0005) return 'today’s size';
+  const A = Math.abs(L);
+  const n = A < 6 ? num(Math.pow(10, A)) : sci(A);
+  return L < 0 ? `${n} times smaller than today` : `${n} times larger than today`;
 }
 
 export function formatTemp(T) {
@@ -262,7 +272,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
   const el = {
     root: document.documentElement, body: document.body, hud: $('hud'), dock: $('dock'),
     eraName: $('era-name'), tagline: $('era-tagline'),
-    time: $('ro-time'), rel: $('ro-rel'), zLabel: $('ro-z-label'), z: $('ro-z'), temp: $('ro-temp'), view: $('ro-scale'),
+    time: $('ro-time'), rel: $('ro-rel'), zLabel: $('ro-z-label'), z: $('ro-z'), space: $('ro-space'), temp: $('ro-temp'), view: $('ro-scale'),
     chips: $('chips'), hint: $('hint'), fatal: $('fatal'), labels: $('labels'),
     scale: $('scale'), scaleCanvas: $('scale-canvas'),
     rail: $('rail'), railStops: $('rail-stops'),
@@ -811,7 +821,13 @@ export function createUI({ state, actions, reducedMotion = false }) {
       }
       b.appendChild(ol);
     }
-    b.appendChild(make('h3', null, 'What this model simplifies'));
+    if (Array.isArray(era.liberties) && era.liberties.length) {
+      b.appendChild(make('h3', null, 'Creative shortcuts in this view'));
+      const ul0 = make('ul', 'simplifies');
+      for (const s of era.liberties) ul0.appendChild(make('li', null, s));
+      b.appendChild(ul0);
+    }
+    b.appendChild(make('h3', null, 'Shortcuts taken everywhere'));
     const ul = make('ul', 'simplifies');
     for (const s of SIMPLIFICATIONS) ul.appendChild(make('li', null, s));
     b.appendChild(ul);
@@ -913,6 +929,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
     setText(el.zLabel, zl);
     setText(el.z, zv);
     setText(el.temp, formatTemp(T));
+    setText(el.space, formatSpace(state.cosmo));
     const viewStr = formatLength(state.logScale);
     setText(el.view, sceneName ? `${viewStr}, ${sceneName}` : viewStr);
     el.scale.setAttribute('aria-valuetext', `${timeStr}${era ? `, ${era.name}` : ''}`);

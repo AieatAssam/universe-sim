@@ -502,7 +502,7 @@ void main() {
   vec3 starCol = mix(young, old, age);
   starCol = mix(starCol, vec3(1.0, 0.40, 0.20), uRedden);
 
-  float gasA = uGas * (0.10 + 0.16 * dens) * (0.35 + 1.3 * rank * rank);
+  float gasA = uGas * (0.26 + 0.4 * dens) * (0.35 + 1.3 * rank * rank);
   float starA = lit * uBright * mix(1.6, 0.03 + 0.55 * dens * sqrt(dens) + 0.6 * knot, clamp(uGrowth * 1.5, 0.0, 1.0)) * twinkle;
 
   // Geometry masks: soft edge of the ball, inner edge of the far field, the particle horizon (nothing beyond
@@ -724,6 +724,24 @@ export default class CosmicWebScene {
     this.marker.name = 'Local Group';
     this.scene.add(this.marker);
 
+    // Scale bar: a fixed comoving length whose label also gives its proper (physical) size at the time shown,
+    // so the expansion that the comoving map divides out stays visible.
+    const bar = new Float32Array([-0.5, 0, 0, 0.5, 0, 0, -0.5, -1, 0, -0.5, 1, 0, 0.5, -1, 0, 0.5, 1, 0]);
+    const barGeo = new THREE.BufferGeometry();
+    barGeo.setAttribute('position', new THREE.BufferAttribute(bar, 3));
+    this.bar = new THREE.LineSegments(barGeo, new THREE.LineBasicMaterial({
+      color: 0xece6d6, transparent: true, opacity: 0, depthWrite: false, depthTest: false,
+    }));
+    this.bar.frustumCulled = false;
+    this.bar.renderOrder = 4;
+    this.bar.visible = false;
+    this.scene.add(this.bar);
+    this._barLabel = { text: '', position: new THREE.Vector3(), priority: 9.5, opacity: 1 };
+    this._barKey = '';
+    this._right = new THREE.Vector3();
+    this._up = new THREE.Vector3();
+    this._horizKey = '';
+
     // Named structures.
     this._lgLabel = { text: 'Local Group', position: new THREE.Vector3(), priority: 10, opacity: 1 };
     this.named = LABELS.map((L) => {
@@ -847,6 +865,49 @@ export default class CosmicWebScene {
       }
     }
 
+    // Scale bar and the expansion caption.
+    const logA = Number.isFinite(cosmo.logA) ? cosmo.logA : 0;
+    this.bar.visible = op > 0.05 && !!cam;
+    if (this.bar.visible) {
+      const aspect = view.aspect || 1;
+      const vert = aspect >= 1 ? W : W / aspect;
+      const horiz = aspect >= 1 ? W * aspect : W;
+      const want = Math.min(W, horiz) * 0.24;
+      const p10 = Math.pow(10, Math.floor(Math.log10(want * 3.2616)));      // in million light-years
+      const m = want * 3.2616 / p10;
+      const Lmly = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p10;
+      const Lc = Lmly / 3.2616;
+      this._right.set(1, 0, 0).applyQuaternion(cam.quaternion);
+      this._up.set(0, 1, 0).applyQuaternion(cam.quaternion);
+      this.bar.quaternion.copy(cam.quaternion);
+      this.bar.scale.set(Lc, vert * 0.008, 1);
+      this.bar.position.copy(this._up).multiplyScalar(-0.24 * vert);
+      this.bar.material.opacity = 0.75 * op;
+      this._barLabel.position.copy(this.bar.position).addScaledVector(this._right, -0.5 * Lc).addScaledVector(this._up, 0.03 * vert);
+      this._barLabel.opacity = op;
+      const key = Lmly + '|' + Math.round(logA * 40);
+      if (key !== this._barKey) {
+        this._barKey = key;
+        const now = fmtLy(Math.log10(Lmly) + 6);
+        if (Math.abs(logA) < 0.004) {
+          this._barLabel.text = now;
+          this.caption = 'A map, not a photograph: every place is shown at the same moment, with the expansion of space divided out.';
+        } else {
+          this._barLabel.text = now + ' today, ' + fmtLy(Math.log10(Lmly) + 6 + logA) + (logA < 0 ? ' then' : ' by now');
+          this.caption = 'Expansion is divided out of this map. Space is ' + fmtFactor(Math.abs(logA)) + (logA < 0 ? ' times smaller than today.' : ' times larger than today.');
+        }
+      }
+    }
+    // The particle-horizon label gives its proper distance at the time shown.
+    if (Number.isFinite(rP) && rP > 0) {
+      const lg = Math.log10(rP * 3.2616e6) + logA;
+      const hk = String(Math.round(lg * 40));
+      if (hk !== this._horizKey) {
+        this._horizKey = hk;
+        this.rings[0].label.text = 'Edge of the observable universe, ' + fmtLy(lg) + ' away';
+      }
+    }
+
     // Last-scattering surface: light from it has travelled chi(t) - chi(recombination) by time t.
     let rC = 0;
     try { rC = rP - this._chiRec(); } catch (e) { rC = 0; }
@@ -903,6 +964,7 @@ export default class CosmicWebScene {
     const W = st.W;
     this._lgLabel.text = W > 6000 ? 'We are here' : 'Local Group';
     out.push(this._lgLabel);
+    if (this.bar.visible && this._barLabel.text) out.push(this._barLabel);
     for (const R of this.rings) if (R.line.visible) out.push(R.label);
     if (st.cmb) out.push(this._cmbLabel);
     for (const N of this.named) {
@@ -938,12 +1000,32 @@ export default class CosmicWebScene {
     if (this.points) this.points.geometry.dispose();
     this.material.dispose();
     this.ringGeo.dispose();
+    this.bar.geometry.dispose();
+    this.bar.material.dispose();
     for (const R of this.rings) R.line.material.dispose();
     this.cmb.geometry.dispose();
     this.cmbMaterial.dispose();
     this.marker.geometry.dispose();
     this.markerMaterial.dispose();
   }
+}
+
+const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function sup(n) { return String(Math.abs(n)).replace(/[0-9]/g, (ch) => SUPD[+ch]); }
+function sig2(x) { return x >= 100 ? String(Math.round(x / 10) * 10) : x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10); }
+// A length given as log10(light-years), written for people.
+function fmtLy(lg) {
+  if (lg >= 12) return '10' + sup(Math.round(lg)) + ' light-years';
+  const v = Math.pow(10, lg);
+  if (v >= 1e9) return sig2(v / 1e9) + ' billion light-years';
+  if (v >= 1e6) return sig2(v / 1e6) + ' million light-years';
+  if (v >= 1e3) return sig2(v / 1e3) + ' thousand light-years';
+  return sig2(v) + ' light-years';
+}
+function fmtFactor(lg) {
+  if (lg >= 6) return '10' + sup(Math.round(lg));
+  const v = Math.pow(10, lg);
+  return v >= 1000 ? String(Math.round(v / 10) * 10) : sig2(v);
 }
 
 function toMpc(m) { return Number.isFinite(m) ? m / MPC : NaN; }

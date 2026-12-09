@@ -37,6 +37,8 @@
 // bright to look at: brightness is compressed. The annihilation leftover is drawn as ~1 in 3, not 1 in 1e9.
 // Hawking glow and the horizon glow are exaggerated by dozens of orders of magnitude so they can be seen;
 // flash rates in the degenerate era are decorative (real ones: one per ~1e11..1e12 yr per galaxy).
+// Expansion is shown by particles drifting apart, a doubling of spacing per tenfold growth of space, after
+// which a new generation fades in: the true dilution (x1000 in density per tenfold stretch) cannot be drawn.
 // Motion (jitter, drift) follows real time; what is on screen is a pure function of cosmic time.
 
 import {
@@ -110,6 +112,9 @@ uniform float uBH;
 uniform float uLt;
 uniform float uDark;
 uniform float uSpread;
+uniform float uExp;      // log10 of the scale factor: particles drift apart as space expands
+float gK = 1.0;          // current layer's zoom, keeps particle sizes constant while spacing grows
+float gS = 0.0;          // current layer's seed
 
 float h21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -156,9 +161,9 @@ vec4 quarks(vec2 p, float scale) {
   float sp = 1.0 + 2.0 * uMassless;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 c = id + vec2(float(x), float(y));
-    float h = h21(c + 3.7);
+    float h = h21(c + 3.7 + gS);
     if (h > uQKeep) continue;
-    float h2 = h21(c + 91.3);
+    float h2 = h21(c + 91.3 + gS);
     vec2 ctr = vec2(float(x), float(y)) + 0.5 - f
       + 0.28 * vec2(sin(uTime * (0.4 + h2) * sp + h * 40.0), cos(uTime * (0.5 + h) * sp + h2 * 23.0));
     for (int k = 0; k < 3; k++) {
@@ -172,7 +177,7 @@ vec4 quarks(vec2 p, float scale) {
       float ang = a * 1.7 + fk;
       vec2 dr = vec2(cos(ang) * d.x + sin(ang) * d.y, -sin(ang) * d.x + cos(ang) * d.y);
       dr.x /= 1.0 + 2.2 * uMassless;
-      float r = 0.062;
+      float r = 0.062 * gK;
       float m = disc(dr, r) + 0.3 * exp(-dot(dr, dr) / (r * r * 5.0));
       acc += vec4(col, 1.0) * m;
     }
@@ -188,9 +193,9 @@ vec4 nucleons(vec2 p, float scale) {
   vec4 acc = vec4(0.0);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 c = id + vec2(float(x), float(y));
-    float h = h21(c + 11.9);
+    float h = h21(c + 11.9 + gS);
     if (h > 0.55) continue;
-    float h2 = h21(c + 57.1), h3 = h21(c + 5.3);
+    float h2 = h21(c + 57.1 + gS), h3 = h21(c + 5.3 + gS);
     vec2 ctr = vec2(float(x), float(y)) + 0.5 - f
       + 0.3 * vec2(sin(uTime * (0.3 + 0.5 * h2) + h * 40.0), cos(uTime * (0.35 + 0.4 * h) + h2 * 23.0));
     bool he = h2 < 0.0769;
@@ -206,7 +211,7 @@ vec4 nucleons(vec2 p, float scale) {
         d += rad * vec2(cos(a * (1.0 + 0.23 * fk * (1.0 - fuse))), sin(a));
         if (k == 1 || k == 3) col = vec3(0.3, 0.42, 0.8);             // neutron
       }
-      float r = 0.07;
+      float r = 0.07 * gK;
       acc += vec4(col, 1.0) * (disc(d, r) + 0.25 * exp(-dot(d, d) / (r * r * 5.0)));
     }
     if (he) { float rc = length(ctr); acc += vec4(1.0, 0.82, 0.3, 1.0) * fuse * (0.55 * exp(-rc * rc / 0.035) + 0.5 * exp(-pow((rc - 0.2) / 0.035, 2.0))); }
@@ -220,13 +225,13 @@ vec4 leptons(vec2 p, float scale) {
   vec4 acc = vec4(0.0);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 c = id + vec2(float(x), float(y));
-    float h = h21(c + 71.7);
+    float h = h21(c + 71.7 + gS);
     if (h > uLepKeep) continue;
-    float h2 = h21(c + 23.9);
+    float h2 = h21(c + 23.9 + gS);
     vec2 d = vec2(float(x), float(y)) + 0.5 - f
       + 0.42 * vec2(sin(uTime * (2.0 + 3.0 * h2) + h * 40.0), cos(uTime * (2.4 + 2.0 * h) + h2 * 23.0));
     vec3 col = h2 < 0.4 ? vec3(0.1, 0.55, 0.75) : (h2 < 0.8 ? vec3(0.75, 0.2, 0.6) : vec3(0.45));
-    acc += vec4(col, 1.0) * disc(d, 0.09) * 0.8;
+    acc += vec4(col, 1.0) * disc(d, 0.09 * gK) * 0.8;
   }
   return acc;
 }
@@ -368,9 +373,19 @@ void main() {
     }
     // ---- particles
     vec4 part = vec4(0.0);
-    if (uQuark > 0.001) part += quarks(p, QSCALE) * uQuark;
-    if (uNuc > 0.001) part += nucleons(p, NSCALE) * uNuc;
-    if (uLep > 0.001) part += leptons(p, LSCALE) * uLep;
+    // Expansion: two generations of particles cross-fade while each one spreads away from the centre,
+    // one cycle per tenfold growth of space. Sizes stay fixed; only the gaps grow.
+    float ef = fract(uExp), ei = floor(uExp);
+    for (int g = 0; g < 2; g++) {
+      float fg = float(g);
+      gK = exp2(fg - ef);
+      gS = mod(ei + fg, 40.0) * 17.31;
+      float wg = g == 0 ? 1.0 - smoothstep(0.0, 1.0, ef) : smoothstep(0.0, 1.0, ef);
+      if (wg < 0.004) continue;
+      if (uQuark > 0.001) part += quarks(p, QSCALE * gK) * uQuark * wg;
+      if (uNuc > 0.001) part += nucleons(p, NSCALE * gK) * uNuc * wg;
+      if (uLep > 0.001) part += leptons(p, LSCALE * gK) * uLep * wg;
+    }
     float pa = clamp(part.a, 0.0, 1.0);
     c = mix(c, part.rgb / max(part.a, 1e-4), 0.92 * pa);
     // ---- foam and inflation
@@ -460,7 +475,7 @@ export default class EpochsScene {
         uQuark: U(0), uBind: U(0), uMassless: U(0), uQKeep: U(1), uNuc: U(0), uFuse: U(0), uLep: U(0), uLepKeep: U(1),
         uBao: U(0), uBaoR: U(0), uCmb: U(0), uCmbFalse: U(0), uShade: U(0), uTurb: U(0),
         uLate: U(0), uRem: U(0), uRemCool: U(0), uRemKeep: U(0), uDecay: U(0), uFlare: U(0), uBH: U(0), uLt: U(0),
-        uDark: U(0), uSpread: U(3),
+        uDark: U(0), uSpread: U(3), uExp: U(0),
       },
       defines,
       vertexShader: VS,
@@ -495,6 +510,8 @@ export default class EpochsScene {
     u.uRes.value.set(bw, bh);
     u.uPx.value = view.pixelRatio || 1;
     u.uTime.value = (state.realTime || 0) % 3600;
+    const la = state.cosmo && Number.isFinite(state.cosmo.logA) ? state.cosmo.logA : lt * 0.5;
+    u.uExp.value = ((la % 40) + 40) % 40;
 
     // ------------------------------------------------ early universe
     const early = (1 - sm(14.2, LT_DAWN - 0.1, lt)) * op;
