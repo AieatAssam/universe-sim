@@ -285,6 +285,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
   let milestones = [];
   let eras = [];
   let references = {};
+  let sceneNotes = {};
   let era = null;
   let sceneId = 'galaxy';
   let sceneName = '';
@@ -800,7 +801,8 @@ export function createUI({ state, actions, reducedMotion = false }) {
       table.appendChild(tb);
       b.appendChild(table);
     }
-    const refs = (era.refs || []).map((id) => references[id]).filter(Boolean);
+    const note = sceneNotes[sceneId];
+    const refs = [...new Set([...(era.refs || []), ...(note ? note.refs : [])])].map((id) => references[id]).filter(Boolean);
     if (refs.length) {
       b.appendChild(make('h3', null, 'Sources'));
       const ol = make('ol', 'sources');
@@ -826,6 +828,12 @@ export function createUI({ state, actions, reducedMotion = false }) {
       const ul0 = make('ul', 'simplifies');
       for (const s of era.liberties) ul0.appendChild(make('li', null, s));
       b.appendChild(ul0);
+    }
+    if (note) {
+      b.appendChild(make('h3', null, note.title));
+      const ul1 = make('ul', 'simplifies');
+      for (const s of note.shortcuts) ul1.appendChild(make('li', null, s));
+      b.appendChild(ul1);
     }
     b.appendChild(make('h3', null, 'Shortcuts taken everywhere'));
     const ul = make('ul', 'simplifies');
@@ -920,7 +928,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
     const timeStr = formatTime(state.logT, res);
     setText(el.time, timeStr);
     const rel = formatRelative(state.logT, res);
-    const beatText = info.beat ? info.beat.label : '';
+    const beatText = info.beat ? info.beat.label : (info.caption || '');
     if (el.beat.__raw !== beatText) { setText(el.beat, beatText); el.beat.hidden = !beatText; lastHudH = -1; }
     const rateText = formatRate(info.rate);
     if (el.rate.__raw !== rateText) { setText(el.rate, rateText); if (el.rateRow.hidden !== !rateText) { el.rateRow.hidden = !rateText; lastHudH = -1; } }
@@ -1044,7 +1052,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
   return {
     update, tick, layout, chip, clearChip, showFatal, attachCanvas,
     setMilestones, setEras,
-    setReferences(r) { references = r || {}; },
+    setReferences(r, notes) { references = r || {}; sceneNotes = notes || {}; },
     stopInertia() { vel.x = vel.y = 0; },
     get sheetOpen() { return sheetOpen; },
   };

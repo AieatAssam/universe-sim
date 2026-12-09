@@ -234,7 +234,7 @@ async function boot() {
   }
   ui.setMilestones(eras.MILESTONES);
   ui.setEras(eras.ERAS);
-  ui.setReferences(eras.REFERENCES);
+  ui.setReferences(eras.REFERENCES, eras.SCENE_NOTES);
 
   try {
     renderer = new THREE.WebGLRenderer({
@@ -568,6 +568,7 @@ function frame(now) {
   labels.length = 0;
   // While the overlay hides everything (the opaque early universe), the scenes below have nothing to name.
   const ovDef = SCENES[SCENES.length - 1];
+  let sceneCaption = '';
   const veiled = ovDef.overlay && ovDef.opacity > 0 && ovDef.inst && state.logT < 14.2;
   for (const def of SCENES) {
     if (def.opacity <= 0.001 || def.status !== 'ready' || !def.inst) continue;
@@ -576,6 +577,7 @@ function frame(now) {
       view.opacity = def.opacity;
       def.inst.update(state, view);
       if (typeof def.inst.labels === 'function' && (def.overlay || !veiled)) collectLabels(def);
+      if (!def.overlay && !veiled && def.inst.caption && def.opacity > 0.6) sceneCaption = String(def.inst.caption);
     } catch (err) {
       sceneError(def, err, 'update');
       continue;
@@ -602,7 +604,7 @@ function frame(now) {
   if (ov && ov.inst && ov.opacity > 0 && Number.isFinite(ov.inst.brightness)) bright = ov.inst.brightness > 0.42;
   const resolution = cosmicRate(state.logT, paceCtx, 1);
   const rate = state.playing ? resolution * Math.abs(state.rate) : 0;
-  ui.update({ era: currentEra(), sceneId: dominant ? dominant.id : 'galaxy', sceneName, bright, labels, beat: state.beat, rate, resolution });
+  ui.update({ era: currentEra(), sceneId: dominant ? dominant.id : 'galaxy', sceneName, bright, labels, beat: state.beat, caption: sceneCaption, rate, resolution });
 
   // Shareable URL hash, throttled
   hashTimer += dt;

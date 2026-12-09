@@ -503,7 +503,7 @@ void main() {
   starCol = mix(starCol, vec3(1.0, 0.40, 0.20), uRedden);
 
   float gasA = uGas * (0.26 + 0.4 * dens) * (0.35 + 1.3 * rank * rank);
-  float starA = lit * uBright * mix(1.6, 0.03 + 0.55 * dens * sqrt(dens) + 0.6 * knot, clamp(uGrowth * 5.0 - 0.15, 0.0, 1.0)) * twinkle;
+  float starA = lit * uBright * mix(1.1, 0.03 + 0.55 * dens * sqrt(dens) + 0.6 * knot, clamp(uGrowth * 2.6 - 0.1, 0.0, 1.0)) * twinkle;
 
   // Geometry masks: soft edge of the ball, inner edge of the far field, the particle horizon (nothing beyond
   // it has been seen yet), the future fade from the outside in, and anything too close to the camera.
@@ -898,6 +898,7 @@ export default class CosmicWebScene {
           this._barLabel.text = narrow ? (now + ' today, ' + then + ' here').replace(/ light-years/g, ' ly').replace(/illion/g, 'n')
             : now + ' today, ' + then + (logA < 0 ? ' then' : ' at this time');
           this.caption = 'Expansion is divided out of this map. Space is ' + fmtFactor(Math.abs(logA)) + (logA < 0 ? ' times smaller than today.' : ' times larger than today.');
+          if (logA > 1.5) this.caption = 'Space has grown ' + fmtFactor(logA) + ' times. Every galaxy outside our own merged group has slipped beyond the horizon for good.';
         }
       }
     }

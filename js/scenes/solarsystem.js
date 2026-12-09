@@ -1721,7 +1721,7 @@ export default class SolarSystemScene {
           aM = Math.max(3.8 * B.Rau, M.aAU * Math.pow(Math.max(since, 1e-3) / ((T_NOW - T_MOON_IMPACT) / MYR), 2 / 13));
           mMolten = 1 - smooth(10, 120, since);
         } else if (mo.id === 'phobos') {
-          exist = 1 - smooth(T_NOW + 30 * MYR, T_NOW + 50 * MYR, t);   // spirals in and breaks up (Black & Mittal 2015)
+          exist = 1 - smooth(T_NOW + 20 * MYR, T_NOW + 40 * MYR, t);   // spirals in and breaks up (Black & Mittal 2015)
         } else if (mo.id === 'triton') {
           exist = 1 - smooth(T_NOW + 3.4 * GYR, T_NOW + 3.6 * GYR, t); // tidal decay (Chyba et al. 1989)
         }

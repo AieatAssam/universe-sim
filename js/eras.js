@@ -18,6 +18,43 @@ import {
 const ads = (title) => 'https://ui.adsabs.harvard.edu/search/q=' + encodeURIComponent(`title:"${title}"`);
 
 export const REFERENCES = {
+  // ---- universe map
+  bardeen1986: { authors: 'Bardeen, J. M., Bond, J. R., Kaiser, N., Szalay, A. S.', year: 1986,
+    title: 'The Statistics of Peaks of Gaussian Random Fields', journal: 'ApJ 304, 15', url: 'https://doi.org/10.1086/164143' },
+  davis2004: { authors: 'Davis, T. M., Lineweaver, C. H.', year: 2004,
+    title: 'Expanding Confusion: Common Misconceptions of Cosmological Horizons and the Superluminal Expansion of the Universe',
+    journal: 'PASA 21, 97', url: 'https://arxiv.org/abs/astro-ph/0310808' },
+  hogg2005: { authors: 'Hogg, D. W., et al.', year: 2005,
+    title: 'Cosmic Homogeneity Demonstrated with Luminous Red Galaxies', journal: 'ApJ 624, 54', url: 'https://arxiv.org/abs/astro-ph/0411197' },
+  tully2019: { authors: 'Tully, R. B., et al.', year: 2019,
+    title: 'Cosmicflows-3: Cosmography of the Local Void', journal: 'ApJ 880, 24', url: ads('Cosmicflows-3: Cosmography of the Local Void') },
+  tully2023: { authors: 'Tully, R. B., Howlett, C., Pomarède, D.', year: 2023,
+    title: "Ho'oleilana: An Individual Baryon Acoustic Oscillation?", journal: 'ApJ 954, 169', url: 'https://arxiv.org/abs/2309.00677' },
+  gott2005: { authors: 'Gott, J. R., et al.', year: 2005,
+    title: 'A Map of the Universe', journal: 'ApJ 624, 463', url: 'https://arxiv.org/abs/astro-ph/0310571' },
+  kirshner1981: { authors: 'Kirshner, R. P., Oemler, A., Schechter, P. L., Shectman, S. A.', year: 1981,
+    title: 'A million cubic megaparsec void in Boötes', journal: 'ApJ 248, L57', url: 'https://doi.org/10.1086/183623' },
+  keenan2013: { authors: 'Keenan, R. C., Barger, A. J., Cowie, L. L.', year: 2013,
+    title: 'Evidence for a ~300 Megaparsec Scale Under-density in the Local Galaxy Distribution', journal: 'ApJ 775, 62', url: 'https://arxiv.org/abs/1304.2884' },
+  lietzen2016: { authors: 'Lietzen, H., et al.', year: 2016,
+    title: 'Discovery of a massive supercluster system at z ~ 0.47', journal: 'A&A 588, L4', url: ads('Discovery of a massive supercluster system at z ~ 0.47') },
+  lopez2022: { authors: 'Lopez, A. M., Clowes, R. G., Williger, G. M.', year: 2022,
+    title: 'A Giant Arc on the Sky', journal: 'MNRAS 516, 1557', url: 'https://arxiv.org/abs/2201.06875' },
+  lopez2024: { authors: 'Lopez, A. M., Clowes, R. G., Williger, G. M.', year: 2024,
+    title: 'A Big Ring on the Sky', journal: 'JCAP 07, 055', url: ads('A Big Ring on the Sky') },
+  clowes2013: { authors: 'Clowes, R. G., et al.', year: 2013,
+    title: 'A structure in the early Universe at z ~ 1.3 that exceeds the homogeneity scale of the R-W concordance cosmology',
+    journal: 'MNRAS 429, 2910', url: 'https://arxiv.org/abs/1211.6256' },
+  horvath2014: { authors: 'Horváth, I., Hakkila, J., Bagoly, Z.', year: 2014,
+    title: 'Possible structure in the GRB sky distribution at redshift two', journal: 'A&A 561, L12', url: ads('Possible structure in the GRB sky distribution at redshift two') },
+  szapudi2015: { authors: 'Szapudi, I., et al.', year: 2015,
+    title: 'Detection of a supervoid aligned with the cold spot of the cosmic microwave background', journal: 'MNRAS 450, 288', url: 'https://arxiv.org/abs/1405.1566' },
+  oesch2016: { authors: 'Oesch, P. A., et al.', year: 2016,
+    title: 'A Remarkably Luminous Galaxy at z = 11.1 Measured with Hubble Space Telescope Grism Spectroscopy', journal: 'ApJ 819, 129', url: 'https://arxiv.org/abs/1603.00461' },
+  wang2021: { authors: 'Wang, F., et al.', year: 2021,
+    title: 'A Luminous Quasar at Redshift 7.642', journal: 'ApJL 907, L1', url: 'https://arxiv.org/abs/2101.03179' },
+  tanvir2009: { authors: 'Tanvir, N. R., et al.', year: 2009,
+    title: 'A gamma-ray burst at a redshift of z ~ 8.2', journal: 'Nature 461, 1254', url: 'https://arxiv.org/abs/0906.1577' },
   planck2018: { authors: 'Planck Collaboration', year: 2020,
     title: 'Planck 2018 results. VI. Cosmological parameters', journal: 'A&A 641, A6',
     url: 'https://arxiv.org/abs/1807.06209' },
@@ -578,7 +615,7 @@ export const ERAS = [
     views: {
       cosmicweb: 'The universe today with the expansion divided out, all at one moment. Named clusters, walls and voids surround us. Four spheres are drawn: the edge of the observable universe at 46 billion light years; just inside it the shell the CMB comes from; the Hubble sphere, beyond which space recedes faster than light; and the event horizon at about 16.7 billion light years, beyond which nothing that happens now will ever be seen from here. Markers show record-distance galaxies where they are now, not where their light left them.',
       galaxy: 'The Milky Way now, with Andromeda about 765 kpc away and approaching.',
-      solar: 'The Solar System as it is now. Planets, large moons, Ceres and Pluto wear real spacecraft maps, and patches no spacecraft has photographed are left blank. Small moons are drawn as swarms with today\'s counts: 97 for Jupiter, 274 for Saturn, 29 for Uranus, 16 for Neptune. Sizes are exaggerated at wide zoom and true close up. Run forward a little: Saturn\'s rings rain away within a few hundred million years, and Phobos spirals in and breaks up 30 to 50 million years from now.',
+      solar: 'The Solar System as it is now. Planets, large moons, Ceres and Pluto wear real spacecraft maps, and patches no spacecraft has photographed are left blank. Small moons are drawn as swarms with today\'s counts: 97 for Jupiter, 274 for Saturn, 29 for Uranus, 16 for Neptune. Sizes are exaggerated at wide zoom and true close up. Run forward a little: Saturn\'s rings rain away within a few hundred million years, and Phobos spirals in and breaks up 20 to 40 million years from now.',
       blackhole: 'Sgr A* today: a quiet black hole with a faint disk, lensing the stars behind it.',
     },
     refs: ['planck2018', 'riess2022', 'freedman2025', 'desi2025', 'tully2014', 'pomarede2020', 'boehringer2025',
@@ -833,4 +870,35 @@ export function eraAt(logT) {
   }
   return ERAS[ERAS.length - 1];
 }
+
+
+// Per-view shortcuts and sources, shown in the Explain sheet whenever that view is on screen.
+export const SCENE_NOTES = {
+  cosmicweb: {
+    title: 'Shortcuts in the universe map',
+    shortcuts: [
+      'This is a map of where things are at one cosmic moment, not a photograph: a real image looks back in time along our light cone.',
+      'The expansion of space is divided out so the structure stays on screen. The scale bar, the caption and the Space readout show it instead.',
+      'Named nearby structures (Virgo, Laniakea, Perseus-Pisces, Coma, Shapley, the Sloan Great Wall, the South Pole Wall, Quipu and the Local, Boötes and Sculptor voids) are placed at their measured positions as smooth inflows and outflows. Their shapes, sizes and contrasts are approximate; this is not a constrained reconstruction of the real density field.',
+      'The random background between them repeats every 600 megaparsecs (about 2 billion light-years).',
+      'Each point stands for many galaxies. Points thin out with distance and are brightened to compensate.',
+      'Giant structures whose reality is debated (the Giant Arc, the Big Ring, the Huge-LQG, the Hercules-Corona Borealis Great Wall) are marked but not built into the map. Record-distance objects sit at the distance they are from us today.',
+      'The edge shell showing the microwave background is procedural and in false colour. The particle horizon leaves out inflation.',
+      'In the far future galaxies fade as they cross the event horizon; in reality they redden and dim without ever quite vanishing.',
+    ],
+    refs: ['zeldovich1970', 'bardeen1986', 'davis2004', 'hogg2005', 'tully2014', 'tully2019', 'tully2023', 'pomarede2020', 'boehringer2025',
+      'gott2005', 'kirshner1981', 'keenan2013', 'lietzen2016', 'lopez2022', 'lopez2024', 'clowes2013', 'horvath2014', 'szapudi2015',
+      'naidu2025', 'carniani2024', 'oesch2016', 'wang2021', 'tanvir2009'],
+  },
+  solar: {
+    title: 'Shortcuts in the Solar System view',
+    shortcuts: [
+      'At wide zoom the Sun, planets and moons are drawn far larger than life so that they can be seen; they shrink to true size, on true orbits, as you zoom in on one.',
+      'Orbits and spins run at a watchable speed that does not follow the time readout. Period ratios between moons of one planet are kept.',
+      'The sizes and timing of the Sun’s stages follow Schröder and Smith (2008). The colours and the shape of the planetary nebula are illustrative.',
+      'Earth’s past and future faces are reconstructions: the continents are today’s, warped, not a plate-tectonic model. Saturn’s rings are given a finite lifetime, which is still debated.',
+    ],
+    refs: ['schroeder2008', 'crida2019', 'odonoghue2019', 'black2015', 'gesicki2018'],
+  },
+};
 

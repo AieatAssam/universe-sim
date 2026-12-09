@@ -1,7 +1,7 @@
 // Run with: node tests/cosmology.test.mjs   (from the project root)
 import assert from 'node:assert/strict';
 import { Cosmology, DEFAULT_PARAMS } from '../js/cosmology.js';
-import { ERAS, MILESTONES, REFERENCES, eraAt } from '../js/eras.js';
+import { ERAS, MILESTONES, REFERENCES, eraAt, SCENE_NOTES } from '../js/eras.js';
 import * as TL from '../js/timeline.js';
 
 let passed = 0;
@@ -135,12 +135,12 @@ test('ERAS contiguous over LOGT_MIN..LOGT_MAX with valid fields', () => {
 });
 
 test('no em-dashes or en-dashes in text', () => {
-  const s = JSON.stringify({ ERAS, MILESTONES, REFERENCES });
+  const s = JSON.stringify({ ERAS, MILESTONES, REFERENCES, SCENE_NOTES });
   assert.ok(!/[\u2013\u2014]/.test(s), 'found an em/en dash');
 });
 
 test('every reference has a url and required fields; every reference is used', () => {
-  const used = new Set(ERAS.flatMap(e => e.refs));
+  const used = new Set([...ERAS.flatMap(e => e.refs), ...Object.values(SCENE_NOTES).flatMap(n => n.refs)]);
   for (const [id, r] of Object.entries(REFERENCES)) {
     for (const k of ['authors', 'year', 'title', 'journal', 'url']) assert.ok(r[k], `${id}.${k}`);
     assert.ok(/^https:\/\//.test(r.url), `${id} url`);
