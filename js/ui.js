@@ -22,12 +22,12 @@ const SIMPLIFICATIONS = [
   'Orbits, rotation and twinkling run at watchable speeds. They do not follow the time readout. Moons keep their true period ratios, and the clock slows as you zoom in so that nothing blurs.',
   'Playback speed adapts: it lingers on events worth watching (the first light, the Sun’s death) and hurries through the long stretches where nothing changes. The time readout is always exact.',
   'Planet and moon surfaces are real spacecraft mosaics where they exist. Regions no spacecraft has imaged, such as the northern halves of Uranus’s moons, are left blank. Earth’s past and future faces, and every other time-dependent change, are reconstructions.',
-  'The Milky Way and Andromeda merger shown is one possible future. Sawala and colleagues (2025) put the chance of a merger within the next 10 billion years at about one half.',
-  'Proton decay has never been observed. The timescale used here is a guess bounded from below by Super-Kamiokande.',
-  'The far future assumes dark energy is a cosmological constant. DESI’s 2025 results hint that it may change over time, which would change everything after today.',
+  'The Milky Way and Andromeda merger shown is one possible future. Sawala and colleagues (2025) put the chance of a merger within the next 10 billion years at close to one half.',
+  'Proton decay has never been observed. The timescale used here is a guess above Super-Kamiokande’s lower limit of 2.4 × 10³⁴ years (Takenaka and colleagues 2020).',
+  'The far future assumes dark energy is a cosmological constant. DESI’s 2025 results hint, at about 3 sigma, that it may change over time, which would change everything after today.',
   'Beyond about a billion light-years the structure is stylised: the pattern is statistically plausible but its voids are larger than real ones.',
   'Planets and stars are drawn larger than life at wide zoom so you can see them, and shrink to their true sizes as you zoom in.',
-  'Every physical quantity comes from one set of parameters (Planck 2018).',
+  'The expansion history, ages, temperatures and horizons all come from one set of parameters (Planck 2018).',
 ];
 
 /* ------------------------------------------------------------------ formatting */

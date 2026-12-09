@@ -256,6 +256,15 @@ export const REFERENCES = {
   fontaine2001: { authors: 'Fontaine, G., Brassard, P., Bergeron, P.', year: 2001,
     title: 'The Potential of White Dwarf Cosmochronology', journal: 'PASP 113, 409',
     url: 'https://doi.org/10.1086/319535' },
+  nauenberg1972: { authors: 'Nauenberg, M.', year: 1972,
+    title: 'Analytic Approximations to the Mass-Radius Relation and Energy of Zero-Temperature Stars',
+    journal: 'ApJ 175, 417', url: 'https://doi.org/10.1086/151568' },
+  wolf2015: { authors: 'Wolf, E. T., Toon, O. B.', year: 2015,
+    title: 'The evolution of habitable climates under the brightening Sun',
+    journal: 'J. Geophys. Res. Atmospheres 120, 5775', url: 'https://doi.org/10.1002/2015JD023302' },
+  nasamoons2026: { authors: 'NASA Science', year: 2026,
+    title: 'Saturn: Moons (with sister pages for Jupiter, Uranus and Neptune)', journal: 'NASA web page, read December 2026',
+    url: 'https://science.nasa.gov/saturn/moons/' },
 };
 
 const L = Math.log10;
@@ -608,7 +617,7 @@ export const ERAS = [
     details: [
       'The oldest solids in meteorites date the birth of the Solar System to 4,567 million years ago. Earth took shape over the following tens of millions of years.',
       'A body about the mass of Mars struck the young Earth, and the Moon gathered from the debris (Canup and Asphaug 2001). Zircons in Apollo 14 samples show the Moon had formed by 4.51 billion years ago, within about 60 million years of the Solar System\'s birth. The Moon formed far closer than it is now and has been receding ever since; laser ranging shows it retreating 3.8 cm a year today.',
-      'Saturn\'s rings may be far younger than Saturn. Cassini found them light and clean. Their low mass suggests an age of 10 to 100 million years (Iess and colleagues 2019), and the rate at which dust falls on them gives no more than 100 to 400 million years (Kempf and colleagues 2023). Others reply that rings can look young while being old (Crida and colleagues 2019), and that impacting dust may not stick to ring ice at all (Hyodo and colleagues 2024). The simulation follows the young-ring view and lets them appear a few hundred million years ago.',
+      'Saturn\'s rings may be far younger than Saturn. Cassini found them light and clean. Their low mass suggests an age of 10 to 100 million years (Iess and colleagues 2019), and the rate at which dust falls on them gives no more than 100 to 400 million years (Kempf and colleagues 2023). Others reply that rings can look young while being old (Crida and colleagues 2019), and that impacting dust may not stick to ring ice at all (Hyodo and colleagues 2024). The simulation follows the young-ring view and lets them appear between 400 and 100 million years ago.',
       'In the Planck 2018 model dark energy began to dominate at redshift about 0.3, roughly 10 billion years after the Big Bang, and the expansion has been accelerating since redshift about 0.6. The acceleration was discovered in 1998-1999 using distant supernovae (Riess and colleagues; Perlmutter and colleagues).',
     ],
     facts: [
@@ -656,15 +665,15 @@ export const ERAS = [
     views: {
       cosmicweb: 'The universe today with the expansion divided out, all at one moment. Named clusters, walls and voids surround us. Four spheres are drawn: the edge of the observable universe at 46 billion light years; just inside it the shell the CMB comes from; the Hubble sphere, beyond which space recedes faster than light; and the event horizon at about 16.6 billion light years, beyond which nothing that happens now will ever be seen from here. Markers show record-distance galaxies where they are now, not where their light left them.',
       galaxy: 'The Milky Way now, with Andromeda about 760 kpc (2.5 million light years) away and approaching.',
-      solar: 'The Solar System as it is now. Planets, large moons, Ceres and Pluto wear real spacecraft maps, and patches no spacecraft has photographed are left blank. Small moons are drawn as swarms, using the counts known in 2025: 97 for Jupiter, 274 for Saturn, 29 for Uranus, 16 for Neptune. More are found every year. Sizes are exaggerated at wide zoom and true close up. Run forward a little: at the measured rate Saturn\'s rings rain away in about 300 million years, and Phobos spirals in and breaks up 20 to 40 million years from now.',
+      solar: 'The Solar System as it is now. Planets, large moons, Ceres and Pluto wear real spacecraft maps, and patches no spacecraft has photographed are left blank. Small moons are drawn as swarms; the number of points is illustrative. NASA counted 115 moons for Jupiter and 293 for Saturn in 2026, with 29 for Uranus and 16 for Neptune, and more are found every year. Sizes are exaggerated at wide zoom and true close up. Run forward a little: at the measured rate Saturn\'s rings rain away in about 300 million years, and Phobos spirals in and breaks up 20 to 40 million years from now.',
       blackhole: 'Sgr A* today: a quiet black hole with a faint disk, lensing the stars behind it.',
     },
     refs: ['planck2018', 'riess2022', 'freedman2025', 'desi2025', 'davis2004', 'hogg2005', 'tully2014', 'pomarede2020', 'boehringer2025',
-      'eht2022', 'eht2024', 'gravity2022', 'sawala2025', 'odonoghue2019', 'black2015', 'fixsen2009'],
+      'eht2022', 'eht2024', 'gravity2022', 'sawala2025', 'nasamoons2026', 'odonoghue2019', 'black2015', 'fixsen2009'],
     liberties: [
       'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart. It shows every place at the same moment, which no telescope can do.',
       'Planets, moons and stars are drawn larger than life at wide zoom. Orbits and spins run at a watchable speed, not at the pace of the time readout.',
-      'Named structures nearby are placed by hand from published maps and are approximate; the far field is statistical. Small moons are drawn as swarms, not as individual tracked bodies.',
+      'Named structures nearby are placed by hand from published maps and are approximate; the far field is statistical. Small moons are drawn as swarms of an illustrative number of points, not as individual tracked bodies.',
     ],
     speculative: false,
   },
@@ -672,15 +681,15 @@ export const ERAS = [
     id: 'sundeath', name: 'The Sun dies; the Andromeda question',
     logTStart: L(T_EARTH_OCEANS_LOST), logTEnd: L(T_MERGER_WINDOW_END),
     tagline: 'A red giant Sun, and a merger that may not happen',
-    summary: 'The brightening Sun makes Earth uninhabitable in about a billion years, swells into a red giant that probably swallows Earth, and ends as a white dwarf. A Milky Way-Andromeda merger in this time is only about a 50% chance.',
+    summary: 'The brightening Sun makes Earth uninhabitable within one to two billion years, swells into a red giant that probably swallows Earth, and ends as a white dwarf. A Milky Way-Andromeda merger in this time is only about a 50% chance.',
     details: [
-      'The Sun brightens by about 1% every 110 million years. In about 1.1 billion years it is 10% brighter and Earth\'s oceans begin to evaporate into a moist greenhouse; by about 3.5 billion years it is 40% brighter and a runaway greenhouse leaves the planet scorched (Sackmann and colleagues 1993). Clouds could delay both. Neptune\'s moon Triton, which orbits backwards, spirals inwards and is torn apart after about 3.6 billion years (Chyba and colleagues 1989).',
+      'The Sun brightens by about 1% every 110 million years. In about 1.1 billion years it is 10% brighter, and in simple one-dimensional climate models Earth\'s oceans then begin to be lost to space; by about 3.5 billion years it is 40% brighter and a runaway greenhouse leaves the planet scorched (Sackmann and colleagues 1993). Three-dimensional models are more forgiving: Wolf and Toon (2015) find serious water loss only once the Sun is 19% brighter, about 2 billion years from now. Neptune\'s moon Triton, which orbits backwards, spirals inwards and is torn apart after about 3.6 billion years (Chyba and colleagues 1989).',
       'Schröder and Smith (2008) follow the Sun\'s death in stages. It leaves the main sequence in about 5.4 billion years and climbs the red giant branch, reaching 256 times its present radius (1.2 AU) and 2,730 times its present brightness 7.59 billion years from now. It has lost a third of its mass by then, so the planets\' orbits widen, yet Mercury, Venus and most likely Earth are swallowed. Helium then ignites in a flash hidden in the core, and the Sun shrinks to a steady orange giant about 11 times its present radius for roughly 100 million years.',
-      'When the helium runs low the Sun swells a second time, to about 149 times its present radius, pulsing as helium ignites in bursts. It blows off its outer layers and the hot core is left as a white dwarf of 0.54 solar masses, about the size of Earth. Schröder and Smith concluded that the Sun would not make a regular planetary nebula; newer models predict that it will light up a rather faint one (Gesicki and colleagues 2018), which is what is drawn.',
+      'When the helium runs low the Sun swells a second time, to about 149 times its present radius, pulsing as helium ignites in bursts. It blows off its outer layers and the hot core is left as a white dwarf of 0.54 solar masses, about 1.4 times as wide as Earth (from the mass-radius relation of Nauenberg 1972). Schröder and Smith concluded that the Sun would not make a regular planetary nebula; newer models predict that it will light up a rather faint one (Gesicki and colleagues 2018), which is what is drawn.',
       'A head-on Milky Way-Andromeda collision was long thought certain. Sawala and colleagues (2025), including the effects of M33 and the Large Magellanic Cloud and current measurement errors, find only about a 50% chance of a merger within 10 billion years. Where the galaxies do merge, the typical time is about 8 billion years from now. The simulation shows the merging branch; the other half of outcomes have no merger in that time.',
     ],
     facts: [
-      { label: 'Earth leaves the habitable zone', value: '~1 Gyr from now (Sun 10% brighter)' },
+      { label: 'Earth loses its oceans', value: 'From ~1 Gyr (Sun 10% brighter) to ~2 Gyr (19%), by model' },
       { label: 'Red giant tip', value: '7.59 Gyr from now, 256 R☉, 2,730 L☉' },
       { label: 'Second giant phase', value: '7.72 Gyr from now, ~149 R☉' },
       { label: 'White dwarf left behind', value: '0.54 solar masses' },
@@ -693,7 +702,7 @@ export const ERAS = [
       solar: 'Playback slows here so that each stage can be watched. Earth dries out and browns. The Sun swells and reddens, swallowing Mercury, Venus and Earth while the outer orbits widen; it shrinks to an orange giant, swells again in pulses, then throws off a glowing shell and leaves a tiny white dwarf. The nebula is drawn brighter than the faint one expected, and Neptune loses Triton along the way.',
       blackhole: 'Sgr A* is unchanged in mass; on the merger branch it would eventually meet Andromeda\'s black hole.',
     },
-    refs: ['schroeder2008', 'sackmann1993', 'gesicki2018', 'chyba1989', 'sawala2025'],
+    refs: ['schroeder2008', 'sackmann1993', 'wolf2015', 'gesicki2018', 'nauenberg1972', 'chyba1989', 'sawala2025'],
     liberties: [
       'The planetary nebula is drawn much brighter than the faint one expected, and playback slows so that the brief nebula, staged here as 30,000 years, is not missed.',
       'The helium flash happens deep in the core and would not be visible; the Sun’s pulses are shown slower and fewer than real.',
@@ -828,7 +837,7 @@ export const ERAS = [
     tagline: 'Black holes are all that remain, slowly evaporating',
     summary: 'Black holes are the last large objects. Hawking radiation makes each one lose mass very slowly until it vanishes in a final burst.',
     details: [
-      'Hawking (1974) showed that black holes emit thermal radiation at a temperature inversely proportional to their mass. Page (1976) calculated the emission rates. With his rates for photons and gravitons, a black hole of one solar mass lasts about 10⁶⁷ years, and the lifetime scales as mass cubed. Estimates that count other light particles are shorter, down to 10⁶⁴ years (Dyson 1979), so only the rough size of these numbers means anything.',
+      'Hawking (1974) showed that black holes emit thermal radiation at a temperature inversely proportional to their mass. Page (1976) calculated the emission rates. With his rates for photons and gravitons, a black hole of one solar mass lasts about 10⁶⁷ years, and the lifetime scales as mass cubed. Other published estimates are shorter, down to 10⁶⁴ years (Dyson 1979), so only the rough size of these numbers means anything.',
       'On the same reckoning Sgr A*, at 4.3 million solar masses, lasts about 10⁸⁷ years, and a black hole of 10¹¹ solar masses about 10¹⁰⁰ years. Adams and Laughlin (1997) also end the era at 10¹⁰⁰ years.',
       'A black hole only loses mass once it is hotter than the background radiation around it. In this era the background is far colder than even the largest black holes.',
     ],
@@ -895,7 +904,7 @@ export const MILESTONES = [
   { logT: L(T_SUN_FORM), label: 'Sun forms', short: 'Sun' },
   { logT: L(T_MOON_IMPACT), label: 'Moon-forming impact', short: 'Moon' },
   { logT: L(T_NOW), label: 'Today', short: 'Now' },
-  { logT: L(T_EARTH_OCEANS_LOST), label: 'Earth loses its oceans', short: 'Oceans go' },
+  { logT: L(T_EARTH_OCEANS_LOST), label: 'Earth begins to lose its oceans (earliest estimate)', short: 'Oceans go' },
   { logT: L(T_SUN_RGB_TIP), label: 'Sun at its largest; helium flash', short: 'Red giant' },
   { logT: L(T_SUN_AGB_TIP), label: 'Sun sheds a planetary nebula', short: 'Nebula' },
   { logT: L(T_LOCAL_GROUP_ISOLATED), label: 'Local Group isolated', short: 'Alone' },

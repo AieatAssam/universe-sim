@@ -29,7 +29,7 @@ Playback is adaptive. It lingers where something is happening (the first light, 
 
 ## Earth through time
 
-The view starts on Earth. Its face follows what geology records: a molten surface, the impact that made the Moon, the first oceans, a methane haze, two global ice ages, the present, and a dry future under a brightening Sun. The Moon starts close and recedes.
+The view starts on Earth. Its face follows what geology records: a molten surface, the impact that made the Moon, the first oceans, an organic haze, global ice ages, the present, and a dry future under a brightening Sun. The Moon starts close and recedes.
 
 | | |
 |---|---|
@@ -42,8 +42,8 @@ Staged after Schröder and Smith (2008), and slowed down so that you can see it.
 
 | | |
 |---|---|
-| ![Red giant Sun](docs/screenshots/red-giant-sun.jpg) 7.59 billion years from now. The Sun, 256 times wider, swallows the inner planets. | ![Helium-burning Sun](docs/screenshots/helium-sun.jpg) After the helium flash: a steady orange giant for 100 million years. |
-| ![Planetary nebula](docs/screenshots/planetary-nebula.jpg) The outer layers blow away as a planetary nebula. | ![White dwarf](docs/screenshots/white-dwarf.jpg) What is left: a white dwarf the size of Earth. |
+| ![Red giant Sun](docs/screenshots/red-giant-sun.jpg) 7.59 billion years from now. The Sun, 256 times wider, swallows the inner planets. | ![Helium-burning Sun](docs/screenshots/helium-sun.jpg) After the helium flash: a steady orange giant for about 100 million years. |
+| ![Planetary nebula](docs/screenshots/planetary-nebula.jpg) The outer layers blow away as a planetary nebula. | ![White dwarf](docs/screenshots/white-dwarf.jpg) What is left: a white dwarf about 1.4 times as wide as Earth. |
 
 ## Zoom in on anything
 
@@ -52,7 +52,7 @@ Pick a target under **Zoom in on**: the Sun, any planet, Ceres, Pluto or Sgr A*.
 | | |
 |---|---|
 | ![Solar System](docs/screenshots/solar-system.jpg) The Solar System, with the Kuiper belt and Oort cloud further out. | ![Inner planets](docs/screenshots/inner-planets.jpg) The inner planets on their real orbits. |
-| ![Jupiter's moons](docs/screenshots/jupiter-moons.jpg) Jupiter and its four large moons, with a swarm for the other 93. | ![Saturn](docs/screenshots/saturn.jpg) Saturn. Its rings may be only a few hundred million years old. |
+| ![Jupiter's moons](docs/screenshots/jupiter-moons.jpg) Jupiter and its four large moons, with a swarm standing for its more than a hundred small ones. | ![Saturn](docs/screenshots/saturn.jpg) Saturn. Its rings may be no more than a few hundred million years old. |
 | ![Mars](docs/screenshots/mars.jpg) Mars. | ![Pluto and Charon](docs/screenshots/pluto.jpg) Pluto and Charon, as New Horizons saw them. |
 | ![Galactic centre](docs/screenshots/galactic-centre.jpg) The stars that orbit the galactic centre. | ![Sgr A*](docs/screenshots/black-hole.jpg) Sgr A*, with light bent around it by tracing photon paths through curved space. |
 
@@ -76,18 +76,18 @@ Zoomed all the way out, the simulation shows the whole observable universe with 
 
 ## The research behind it
 
-Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 53 references. Among them:
+Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 86 references. Among them:
 
 - Expansion history, ages, temperatures and horizons: Planck 2018, with the size of space at each era derived from it.
-- The Hubble tension: 67.4 km/s/Mpc from Planck, 73.0 from SH0ES (Riess et al. 2022), about 70 from the Chicago-Carnegie programme with JWST (Freedman et al. 2025).
+- The Hubble tension: 67.4 km/s/Mpc from Planck, 73.0 from SH0ES (Riess et al. 2022), 70.4 from the Chicago-Carnegie programme with Hubble and JWST (Freedman et al. 2025).
 - Dark energy that may change with time: DESI DR2 (2025). The CMB in finer detail: ACT DR6 (2025).
-- The earliest galaxies: MoM-z14 at redshift 14.44 (Naidu et al.) and JADES-GS-z14-0 at 14.18 (Carniani et al. 2024), with oxygen detected by ALMA (Schouws et al. 2025).
+- The earliest galaxies: MoM-z14 at redshift 14.44 (Naidu et al.) and JADES-GS-z14-0 (Carniani et al. 2024), fixed at 14.18 by ALMA's detection of oxygen (Schouws et al. 2025).
 - The end of reionization at redshift 5.3: Bosman et al. (2022).
 - The nearby universe: Laniakea (Tully et al. 2014), the South Pole Wall (Pomarède et al. 2020), Quipu (Böhringer et al. 2025).
 - Sgr A*: the Event Horizon Telescope image (2022) and magnetic fields (2024); its mass from GRAVITY (2022).
 - The gravitational-wave background: NANOGrav 15-year data (2023).
-- The Moon's age (Barboni et al. 2017) and the argument over the age of Saturn's rings (Iess et al. 2019; Crida et al. 2019; Hyodo et al. 2024).
-- The Sun's death: Schröder and Smith (2008); whether it makes a planetary nebula: Gesicki et al. (2018).
+- The Moon's age (Barboni et al. 2017) and the argument over the age of Saturn's rings (Iess et al. 2019; Kempf et al. 2023; Crida et al. 2019; Hyodo et al. 2024).
+- The Sun's death: Schröder and Smith (2008); when Earth loses its oceans: Sackmann et al. (1993), Wolf and Toon (2015); whether the Sun makes a planetary nebula: Gesicki et al. (2018).
 - Milky Way and Andromeda: Sawala et al. (2025), who find close to a 50% chance of no merger in the next 10 billion years.
 - The far future: Dyson (1979), Adams and Laughlin (1997), Hawking (1974), Page (1976), and the Super-Kamiokande limit on proton decay.
 
