@@ -123,7 +123,10 @@ test('ERAS contiguous over LOGT_MIN..LOGT_MAX with valid fields', () => {
     if (i > 0) assert.equal(e.logTStart, ERAS[i - 1].logTEnd, `gap before ${e.id}`);
     assert.ok(e.tagline.length <= 60, `${e.id} tagline too long`);
     assert.ok(e.details.length >= 2 && e.details.length <= 4, `${e.id} details count`);
-    assert.ok(e.facts.length >= 3 && e.facts.length <= 5, `${e.id} facts count`);
+    assert.ok(e.facts.length >= 3 && e.facts.length <= 7, `${e.id} facts count`);
+    assert.ok(Array.isArray(e.liberties) && e.liberties.length >= 1 && e.liberties.length <= 3, `${e.id} liberties`);
+    for (const l of e.liberties) assert.ok(typeof l === 'string' && l.length > 20, `${e.id} liberty text`);
+    assert.ok(e.facts.some((f) => f.label === 'Scale of space'), `${e.id} says how big space was`);
     for (const v of ['cosmicweb', 'galaxy', 'solar', 'blackhole']) assert.ok(e.views[v], `${e.id} view ${v}`);
     assert.ok(e.speculative === false || (typeof e.speculative === 'string' && e.speculative.length > 0));
     assert.ok(e.refs.length > 0, `${e.id} has no refs`);

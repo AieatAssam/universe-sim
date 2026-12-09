@@ -2,6 +2,8 @@
 // Numbers quoted here come from the cited papers, or are derived from the Planck 2018 parameters
 // with js/cosmology.js (marked "derived"). Where we were not certain of a paper's identifier,
 // the link is an ADS title search rather than a guessed ID.
+// Each era also lists its `liberties`: what the picture draws differently from reality. Keep that list honest
+// whenever a scene changes.
 
 import {
   LOGT_MIN, LOGT_MAX, YEAR, GYR,
@@ -208,9 +210,14 @@ export const ERAS = [
       { label: 'Planck temperature', value: '1.42 × 10³² K' },
       { label: 'Planck length', value: '1.62 × 10⁻³⁵ m' },
       { label: 'Proton lifetime (p → e⁺π⁰)', value: '> 2.4 × 10³⁴ years (not yet seen)' },
+      { label: 'Scale of space', value: 'Not defined: no tested theory applies' },
     ],
     views: everywhere('A dark, seething foam at every zoom. It stands for physics nobody knows; no picture of this time can be called accurate.'),
     refs: ['codata2018', 'takenaka2020'],
+    liberties: [
+      'The foam is a placeholder. No theory says what this time looked like, or whether @@looked like@@ means anything.',
+      'Time before inflation is a schematic continuation, not a calculation.',
+    ],
     speculative: 'No tested theory of quantum gravity',
   },
   {
@@ -229,9 +236,15 @@ export const ERAS = [
       { label: 'Spectral index nₛ', value: '0.965 ± 0.004 (Planck 2018)' },
       { label: 'Spatial curvature Ωₖ', value: '0.001 ± 0.002 (Planck 2018 + BAO)' },
       { label: 'Duration shown', value: '10⁻³⁶ to 10⁻³² s (illustrative)' },
+      { label: 'Scale of space', value: 'Grows by at least 10²⁶ (illustrative)' },
     ],
     views: everywhere('A pattern of ripples rushing outwards and never running out: quantum fluctuations being stretched to cosmic size. It ends in a flash that fills the screen, the hot Big Bang. The flash is everywhere at once because the Big Bang had no centre.'),
     refs: ['guth1981', 'planck2018'],
+    liberties: [
+      'The rushing ripples stand for exponential expansion; real quantum fluctuations cannot be seen.',
+      'The zoom is slowed beyond measure: space doubled about 90 times in 10⁻³² s.',
+      'The flash at the end is shown from one place, but it happened everywhere at once.',
+    ],
     speculative: 'Timing and energy scale of inflation are unknown',
   },
   {
@@ -249,9 +262,15 @@ export const ERAS = [
       { label: 'Higgs boson mass', value: '~125 GeV (ATLAS, CMS 2012)' },
       { label: 'Baryons per photon', value: '~6.1 × 10⁻¹⁰' },
       { label: 'Temperature at 10⁻¹² s', value: '~5 × 10¹⁵ K (derived)' },
+      { label: 'Scale of space', value: 'At 10⁻¹² s, 1.6 × 10⁻¹⁶ of today: the observable universe was about as wide as Earth\'s orbit (derived)' },
     ],
     views: everywhere('The flash of reheating, then a soup of quarks, gluons and leptons. Quarks are drawn red, green and blue, the usual labels for their strong charge and not real colours. Everything streaks at the speed of light until the Higgs field switches on near 10⁻¹² s.' + SYMBOLS),
     refs: ['donofrio2016', 'atlas2012', 'cms2012', 'cyburt2016', 'planck2018'],
+    liberties: [
+      'Particles are symbols: far fewer and vastly larger than real ones. The real plasma would look perfectly smooth.',
+      'Quark colours are labels for the strong charge, not real colours. The true brightness would be blinding; it is compressed to fit a screen.',
+      'Particles drift apart to show space expanding, at a tiny fraction of the true stretch.',
+    ],
     speculative: false,
   },
   {
@@ -268,9 +287,15 @@ export const ERAS = [
       { label: 'QCD crossover', value: '156.5 ± 1.5 MeV (HotQCD 2019)' },
       { label: 'Time (approx.)', value: '~10⁻⁵ s' },
       { label: 'Baryon-to-photon ratio', value: '~6.1 × 10⁻¹⁰' },
+      { label: 'Scale of space', value: 'At 10⁻⁵ s, 5 × 10⁻¹³ of today: the observable universe was about 0.05 light years wide (derived)' },
     ],
     views: everywhere('Quarks bind in threes into protons and neutrons, then matter and antimatter annihilate in flashes. The picture leaves about one particle in three standing so that you can see them; the real survivors were about one in a billion.' + SYMBOLS),
     refs: ['hotqcd2019', 'cyburt2016'],
+    liberties: [
+      'Particles are symbols: far fewer and vastly larger than real ones. The real plasma would look perfectly smooth.',
+      'About one particle in three is left after the annihilation so that some remain on screen; really it was about one in a billion.',
+      'Particles drift apart to show space expanding, at a tiny fraction of the true stretch. The true brightness would be blinding; it is compressed to fit a screen.',
+    ],
     speculative: false,
   },
   {
@@ -287,9 +312,15 @@ export const ERAS = [
       { label: 'Temperature at 1 s', value: '~10¹⁰ K (~0.9 MeV, derived)' },
       { label: 'Neutrino background today', value: '1.95 K (derived)' },
       { label: 'Neutron-to-proton ratio at freeze-out', value: '~1/6' },
+      { label: 'Scale of space', value: 'At 1 s, 2 × 10⁻¹⁰ of today: the observable universe was about 18 light years wide (derived)' },
     ],
     views: everywhere('Protons and neutrons adrift in a sea of light, electrons and positrons. The electrons and positrons annihilate over the first 14 seconds or so, leaving one electron for each proton.' + SYMBOLS),
     refs: ['kolbturner1990', 'cyburt2016', 'fixsen2009'],
+    liberties: [
+      'Particles are symbols: far fewer and vastly larger than real ones. The real plasma would look perfectly smooth.',
+      'Particles drift apart to show space expanding, at a tiny fraction of the true stretch.',
+      'The true brightness would be blinding; it is compressed to fit a screen.',
+    ],
     speculative: false,
   },
   {
@@ -307,9 +338,15 @@ export const ERAS = [
       { label: 'Deuterium D/H', value: '~2.6 × 10⁻⁵' },
       { label: 'Duration', value: '~10 s to ~20 min' },
       { label: 'Temperature at 3 min', value: '~10⁹ K (derived)' },
+      { label: 'Scale of space', value: 'At 3 minutes, 2.7 × 10⁻⁹ of today: the observable universe was about 250 light years wide (derived)' },
     ],
     views: everywhere('Two protons and two neutrons at a time join into helium nuclei until the free neutrons are used up, leaving about one helium nucleus for every twelve protons. This is where the hydrogen and helium of the Sun were made.' + SYMBOLS),
     refs: ['alpher1948', 'cyburt2016', 'planck2018'],
+    liberties: [
+      'Particles are symbols: far fewer and vastly larger than real ones. The real plasma would look perfectly smooth.',
+      'Fusion is shown as nuclei simply clicking together; the real chain runs through deuterium, tritium and helium-3.',
+      'Particles drift apart to show space expanding, at a tiny fraction of the true stretch. The true brightness would be blinding; it is compressed to fit a screen.',
+    ],
     speculative: false,
   },
   {
@@ -326,9 +363,15 @@ export const ERAS = [
       { label: 'Matter-radiation equality', value: 'z ≈ 3,400, ~51,000 years (derived)' },
       { label: 'Temperature at equality', value: '~9,000 K (derived)' },
       { label: 'Physical matter density Ωₘh²', value: '~0.14 (Planck 2018)' },
+      { label: 'Scale of space', value: '1/140,000,000 of today at the start, 1/3,400 at the end (derived)' },
     ],
     views: everywhere('A glowing fog. Its colour is the true colour of a body at the temperature of that moment; its brightness is turned far down. The faint expanding rings are sound waves crossing the plasma, drawn much stronger than the real ones.'),
     refs: ['planck2018', 'kolbturner1990'],
+    liberties: [
+      'The colour of the fog is physical; its brightness is compressed enormously.',
+      'The sound-wave rings are exaggerated about 100,000 times; the real ripples were one part in 100,000.',
+      'Space grows 40,000-fold during this era; the picture does not try to show it.',
+    ],
     speculative: false,
   },
   {
@@ -347,9 +390,15 @@ export const ERAS = [
       { label: 'Temperature then', value: '~3,000 K' },
       { label: 'CMB temperature today', value: '2.72548 ± 0.00057 K' },
       { label: 'Temperature variations', value: '~1 part in 100,000' },
+      { label: 'Scale of space', value: '1/3,400 of today at the start, 1/1,090 at the end: the observable universe was about 85 million light years wide (derived)' },
     ],
     views: everywhere('The fog cools from yellow-white to orange as electrons begin to join nuclei. Sound-wave rings still cross it. At the end of this era the fog clears and the first light escapes.'),
     refs: ['planck2018', 'penzias1965', 'fixsen2009', 'desi2025', 'act2025'],
+    liberties: [
+      'The colour of the fog is physical; its brightness is compressed.',
+      'The sound-wave rings are exaggerated about 100,000 times.',
+      'Recombination took tens of thousands of years; the clearing is drawn as one smooth fade.',
+    ],
     speculative: false,
   },
   {
@@ -366,6 +415,7 @@ export const ERAS = [
       { label: 'Duration', value: '~370,000 to ~100 million years' },
       { label: 'CMB temperature at z = 30', value: '~85 K (derived)' },
       { label: 'Main ingredient', value: 'Neutral hydrogen and helium gas' },
+      { label: 'Scale of space', value: '1/1,090 of today at the start, 1/31 at the end (derived)' },
     ],
     views: {
       cosmicweb: 'First the CMB itself, in false colour with its contrast raised 100,000 times (the pattern is generated, not the Planck map). Then the true glow reddens and fades to black within about 80 million years, and dim gas begins to trace a web.',
@@ -374,6 +424,11 @@ export const ERAS = [
       blackhole: 'First the CMB in false colour with its contrast raised 100,000 times, then the true glow reddening to black. No black hole yet; dark, cold gas.',
     },
     refs: ['zeldovich1970', 'planck2018'],
+    liberties: [
+      'The CMB pattern is randomly generated with the right statistics; it is not the Planck map, and its colours are false with contrast raised 100,000 times.',
+      'The dim gas web is drawn visible; real neutral gas in the dark ages gave off no visible light.',
+      'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart.',
+    ],
     speculative: false,
   },
   {
@@ -391,6 +446,7 @@ export const ERAS = [
       { label: 'First stars (theory)', value: 'z ≈ 20-30, ~100-180 Myr (derived)' },
       { label: 'MoM-z14', value: 'z = 14.44, ~280 million years (JWST)' },
       { label: 'JADES-GS-z14-0', value: 'z = 14.18, ~290 million years; oxygen seen by ALMA' },
+      { label: 'Scale of space', value: '1/31 of today at the start, 1/11 at the end; 1/15 when we see MoM-z14 (derived)' },
     ],
     views: {
       cosmicweb: 'The densest knots of the web light up first, bluish white. The edge of the observable universe is much closer than it is today, because light has had little time to travel.',
@@ -399,6 +455,11 @@ export const ERAS = [
       blackhole: 'No supermassive black hole yet; seeds may be forming in the first galaxies.',
     },
     refs: ['bromm2013', 'naidu2025', 'carniani2024', 'schouws2025', 'planck2018'],
+    liberties: [
+      'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart.',
+      'The first stars are far too small to see at this scale; whole regions are lit instead.',
+      'The web is a first-order approximation (Zel@@dovich), not a full simulation, and its brightness is chosen to be visible.',
+    ],
     speculative: false,
   },
   {
@@ -415,6 +476,7 @@ export const ERAS = [
       { label: 'Midpoint', value: 'z ≈ 7.7 (Planck 2018)' },
       { label: 'Complete by', value: 'z ≈ 5.3 (quasar spectra, Bosman+ 2022)' },
       { label: 'Milky Way thick disk begins', value: '~13 billion years ago' },
+      { label: 'Scale of space', value: '1/11 of today at the start, 1/6.7 at the end (derived)' },
     ],
     views: {
       cosmicweb: 'Filaments and nodes glow brighter as galaxies multiply along them.',
@@ -423,6 +485,11 @@ export const ERAS = [
       blackhole: 'A young black hole grows at the heart of the forming galaxy (simplified).',
     },
     refs: ['planck2018', 'bosman2022', 'xiang2022'],
+    liberties: [
+      'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart.',
+      'Ionised bubbles are not drawn; only the galaxies that make them.',
+      'The young Milky Way is an artist@@s model guided by the ages of its stars, not a reconstruction.',
+    ],
     speculative: false,
   },
   {
@@ -440,6 +507,7 @@ export const ERAS = [
       { label: 'Half of today\'s stellar mass formed by', value: 'z ≈ 1.3' },
       { label: 'Millennium Run', value: '~10¹⁰ particles, 500 h⁻¹ Mpc box' },
       { label: 'Gravitational-wave background', value: 'Evidence at 3 to 4 sigma (NANOGrav 15 yr)' },
+      { label: 'Scale of space', value: '1/6.7 of today at the start, 35% at the star-formation peak, 70% at the end (derived)' },
     ],
     views: {
       cosmicweb: 'The cosmic web at its brightest: glowing filaments around dark voids.',
@@ -448,6 +516,11 @@ export const ERAS = [
       blackhole: 'Sgr A* is feeding on gas, shown with a bright disk (simplified).',
     },
     refs: ['madau2014', 'springel2005', 'zeldovich1970', 'nanograv2023'],
+    liberties: [
+      'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart.',
+      'The Milky Way@@s growth is a smooth artist@@s model; its real history of mergers is not shown.',
+      'Galaxy rotation runs at a watchable speed, not at the pace of the time readout.',
+    ],
     speculative: false,
   },
   {
@@ -467,6 +540,7 @@ export const ERAS = [
       { label: 'Age of Saturn\'s rings', value: '10 to 100 Myr, or billions of years (debated)' },
       { label: 'Dark energy overtakes matter', value: 'z ≈ 0.3 (derived)' },
       { label: 'Acceleration begins', value: 'z ≈ 0.6 (derived)' },
+      { label: 'Scale of space', value: '70% of today when the Sun forms (derived)' },
     ],
     views: {
       cosmicweb: 'The web is largely in place; structure grows more slowly as expansion speeds up.',
@@ -475,6 +549,11 @@ export const ERAS = [
       blackhole: 'Sgr A* has reached roughly its present mass and is becoming quieter.',
     },
     refs: ['connelly2012', 'barboni2017', 'iess2019', 'crida2019', 'hyodo2024', 'planck2018', 'riess1998', 'perlmutter1999'],
+    liberties: [
+      'Orbits and spins run at a watchable speed, not at the pace of the time readout. Moons keep their true period ratios.',
+      'Planets, moons and stars are drawn larger than life at wide zoom. They shrink to true size as you zoom in.',
+      'Earth@@s past faces are reconstructions: the continents are today@@s map bent out of shape, and the dates of oceans, haze and ice are approximate. The Mars ocean is a possibility, not a fact.',
+    ],
     speculative: false,
   },
   {
@@ -494,6 +573,7 @@ export const ERAS = [
       { label: 'Edge of the observable universe', value: '~46 billion light years (derived)' },
       { label: 'Cosmic event horizon', value: '~16.7 billion light years (derived)' },
       { label: 'Sgr A*', value: '4.30 million Suns; ring ~52 microarcseconds' },
+      { label: 'Scale of space', value: '1 by definition; growing about 7% per billion years (derived)' },
     ],
     views: {
       cosmicweb: 'The universe today with the expansion divided out, all at one moment. Named clusters, walls and voids surround us. Four spheres are drawn: the edge of the observable universe at 46 billion light years; just inside it the shell the CMB comes from; the Hubble sphere, beyond which space recedes faster than light; and the event horizon at about 16.7 billion light years, beyond which nothing that happens now will ever be seen from here. Markers show record-distance galaxies where they are now, not where their light left them.',
@@ -503,6 +583,11 @@ export const ERAS = [
     },
     refs: ['planck2018', 'riess2022', 'freedman2025', 'desi2025', 'tully2014', 'pomarede2020', 'boehringer2025',
       'eht2022', 'eht2024', 'gravity2022', 'odonoghue2019', 'black2015', 'fixsen2009'],
+    liberties: [
+      'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart. It shows every place at the same moment, which no telescope can do.',
+      'Planets, moons and stars are drawn larger than life at wide zoom. Orbits and spins run at a watchable speed, not at the pace of the time readout.',
+      'Named structures nearby are placed by hand from published maps and are approximate; the far field is statistical. Small moons are drawn as swarms, not as individual tracked bodies.',
+    ],
     speculative: false,
   },
   {
@@ -522,6 +607,7 @@ export const ERAS = [
       { label: 'Second giant phase', value: '7.72 Gyr from now, ~149 R☉' },
       { label: 'White dwarf left behind', value: '0.54 solar masses' },
       { label: 'MW-M31 merger within 10 Gyr', value: '~50% probability' },
+      { label: 'Scale of space', value: '1.08 times today at the start, 1.6 times at the red giant tip, 1.9 times at the end (derived)' },
     ],
     views: {
       cosmicweb: 'Distant structure no longer grows and begins to slip away as expansion accelerates.',
@@ -530,6 +616,11 @@ export const ERAS = [
       blackhole: 'Sgr A* is unchanged in mass; on the merger branch it would eventually meet Andromeda\'s black hole.',
     },
     refs: ['schroeder2008', 'gesicki2018', 'chyba1989', 'sawala2025'],
+    liberties: [
+      'The planetary nebula is drawn much brighter than the faint one expected, and playback slows so that 30,000 years of nebula are not missed.',
+      'The helium flash happens deep in the core and would not be visible; the Sun@@s pulses are shown slower and fewer than real.',
+      'The Andromeda merger is one of two roughly equally likely futures. Orbits and spins run at a watchable speed, not at the pace of the time readout.',
+    ],
     speculative: false,
   },
   {
@@ -547,6 +638,7 @@ export const ERAS = [
       { label: 'Hubble radius today', value: '~14.4 billion light years (derived)' },
       { label: 'Event horizon today', value: '~16.7 billion light years (derived)' },
       { label: 'Assumption', value: 'Constant dark energy (w = -1)' },
+      { label: 'Scale of space', value: '1.9 times today at the start, about 2,700 times at the end; doubling every 12 billion years (derived)' },
     ],
     views: {
       cosmicweb: 'The web fades from the outside in as galaxies cross the horizon, leaving only the Local Group.',
@@ -555,6 +647,11 @@ export const ERAS = [
       blackhole: 'Sgr A* sits quietly; little gas is left to feed it.',
     },
     refs: ['nagamine2003', 'krauss2000', 'desi2025'],
+    liberties: [
+      'The map of the universe divides out the expansion of space, so structure stays on screen instead of flying apart. Galaxies are faded out as they redden beyond sight; in comoving terms they do not move.',
+      'The merged galaxy assumes the merger happened; there is an even chance it did not.',
+      'Orbits and spins run at a watchable speed, not at the pace of the time readout.',
+    ],
     speculative: false,
   },
   {
@@ -571,6 +668,7 @@ export const ERAS = [
       { label: 'End of the stelliferous era', value: '~10¹⁴ years' },
       { label: 'Last stars', value: 'Red dwarfs (~0.1 solar masses)' },
       { label: 'Hubble radius (de Sitter limit)', value: '~17 billion light years (derived)' },
+      { label: 'Scale of space', value: 'From 2,700 times today to about 10²⁴ times after a trillion years; doubling every 12 billion years (derived)' },
     ],
     views: {
       cosmicweb: 'Nothing beyond the Local Group can be seen; the last light fades.',
@@ -579,6 +677,11 @@ export const ERAS = [
       blackhole: 'The disk and background stars fade, leaving a dark disc.',
     },
     refs: ['adams1997', 'planck2018'],
+    liberties: [
+      'Dead and dying stars laid over the view are symbols, far fewer and far brighter than real.',
+      'The galaxy@@s fading is a smooth model of a process nobody has observed.',
+      'Orbits and spins run at a watchable speed, not at the pace of the time readout.',
+    ],
     speculative: false,
   },
   {
@@ -595,6 +698,7 @@ export const ERAS = [
       { label: 'Planets detached', value: '~10¹⁵ years' },
       { label: 'Galaxies evaporate', value: '~10¹⁹-10²⁰ years' },
       { label: 'Era span', value: '~10¹⁴ to ~10⁴⁰ years' },
+      { label: 'Scale of space', value: 'Doubling every 12 billion years, without limit (derived)' },
     ],
     views: {
       cosmicweb: 'Darkness, with dim embers of dead stars drifting. Now and then a flash: two brown dwarfs collide and light a new red dwarf, or two white dwarfs merge and explode. The flashes are far more frequent here than the real one per hundred billion years or so in a galaxy.',
@@ -603,6 +707,11 @@ export const ERAS = [
       blackhole: 'A bare black hole lensing nothing, marked by a faint outline. Rare flashes in the distance mark collisions between dead stars.',
     },
     refs: ['adams1997', 'dyson1979'],
+    liberties: [
+      'Flashes are drawn enormously more often than the real one per hundred billion years or so in a galaxy.',
+      'Remnants are symbols, far fewer and far brighter than real: cold white dwarfs give off almost no visible light.',
+      'Motion is decorative; nothing here could be watched moving.',
+    ],
     speculative: SPEC_FAR,
   },
   {
@@ -619,6 +728,7 @@ export const ERAS = [
       { label: 'Illustrative lifetime', value: '~10³⁷ years' },
       { label: 'Power of a decaying white dwarf', value: '~400 W (Adams and Laughlin 1997)' },
       { label: 'Status', value: 'Never observed' },
+      { label: 'Scale of space', value: 'Doubling every 12 billion years, without limit (derived)' },
     ],
     views: {
       cosmicweb: 'The last embers glow faintly and dissolve as their protons decay. The glow is drawn far brighter than it would be: a decaying white dwarf shines with a few hundred watts.',
@@ -627,6 +737,10 @@ export const ERAS = [
       blackhole: 'A bare black hole, unchanged in mass.',
     },
     refs: ['takenaka2020', 'adams1997'],
+    liberties: [
+      'The glow of decaying remnants is exaggerated beyond measure: a whole white dwarf would shine with a few hundred watts.',
+      'Proton decay itself is a hypothesis, and the timescale is a guess above the experimental limit.',
+    ],
     speculative: 'Proton decay has never been observed',
   },
   {
@@ -644,6 +758,7 @@ export const ERAS = [
       { label: 'Sgr A* evaporates', value: '~10⁸⁷ years' },
       { label: 'Largest black holes', value: '~10¹⁰⁰ years' },
       { label: 'Hawking temperature of Sgr A*', value: '~10⁻¹⁴ K' },
+      { label: 'Scale of space', value: 'Doubling every 12 billion years, without limit (derived)' },
     ],
     views: {
       cosmicweb: 'Scattered black holes, each ringed by its Hawking glow, wink out in bursts of gamma rays, the smallest first. The glow is exaggerated by dozens of orders of magnitude; in reality it is far too faint to see.',
@@ -652,6 +767,11 @@ export const ERAS = [
       blackhole: 'Sgr A* slowly shrinks, then vanishes in a final flash. Its Hawking glow is exaggerated beyond measure.',
     },
     refs: ['hawking1974', 'page1976', 'adams1997'],
+    liberties: [
+      'Hawking glow is exaggerated by dozens of orders of magnitude; in reality it is undetectably faint until the last seconds.',
+      'Black holes are drawn close together; expansion would have carried unbound ones beyond each other@@s horizons.',
+      'Lifetimes are order-of-magnitude estimates.',
+    ],
     speculative: SPEC_FAR,
   },
   {
@@ -667,6 +787,7 @@ export const ERAS = [
       { label: 'Begins', value: '~10¹⁰⁰ years' },
       { label: 'Horizon temperature', value: '~2.2 × 10⁻³⁰ K (derived)' },
       { label: 'Contents', value: 'Photons, neutrinos, electrons, positrons' },
+      { label: 'Scale of space', value: 'Doubling every 12 billion years, without limit (derived)' },
     ],
     views: {
       cosmicweb: 'A few lone particles drifting ever further apart, and the faintest glow from the cosmic horizon. Both are drawn so that there is something to see; the truth is darkness.',
@@ -675,6 +796,10 @@ export const ERAS = [
       blackhole: 'The last black hole has gone. A few lone particles drift apart in the dark.',
     },
     refs: ['adams1997', 'gibbons1977', 'desi2025'],
+    liberties: [
+      'The particles and the horizon glow are drawn only so that there is something to see. A true picture is black.',
+      'Real particles would be alone inside their own horizons, never in view of one another.',
+    ],
     speculative: SPEC_FAR,
   },
 ];
