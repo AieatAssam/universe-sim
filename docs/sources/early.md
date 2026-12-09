@@ -222,3 +222,7 @@ Changed: the pdg2024 title now names the six reviews actually read.
 - Alpher, Bethe and Gamow (1948): the journal page is behind a browser check, so the letter itself was not read. The sentence was reworded to what the PDG Big-Bang Cosmology review states and cites that paper for; the paper's bibliographic data were confirmed at Crossref and OpenAlex.
 - Zel'dovich (1970): the ADS page did not load; the abstract was read from the OpenAlex record of the reprint of the same bibcode.
 - js/timeline.js (not edited in this pass) carries the comment that the QCD crossover falls at "~1e-5 s in js/cosmology.js (derived)"; the model gives 2.9e-5 s for 156.5 MeV. The era text now says so.
+
+## Timeline re-check (December 2026)
+
+Every "derived" era time in `js/timeline.js` recomputed with `js/cosmology.js` (Planck 2018): equality z 3387 -> 51.3 kyr (code 51 kyr); last scattering z 1089.8 -> 371 kyr (372 kyr); z 30 -> 98.9 Myr (99 Myr); reionization end z 5.3 -> 1.09 Gyr (1.09 Gyr); star-formation peak z 1.9 -> 3.44 Gyr (3.5 Gyr, "~"); dark-energy domination z 0.30 -> 10.3 Gyr (10.2 Gyr); age 13.786 Gyr (13.787). Temperatures: kT = 161 GeV at 9e-12 s and 153 GeV at 1e-11 s (electroweak crossover 159.5 GeV); 155 MeV at 2.9e-5 s (QCD crossover 156.5 MeV); 0.86 MeV at 1 s (neutrino decoupling ~1 MeV). Hawking lifetimes 1.1e67 yr x M^3: Sgr A* 8.7e86 yr (code 1e87, rounded), 1e11 Msun 1.1e100 yr. All agree to the stated rounding (verified).
