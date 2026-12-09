@@ -206,3 +206,7 @@ Nothing in scope is left unverified.
 ## Cluster distance re-check (December 2026)
 
 Each NED redshift in `cosmicweb.js` was converted to comoving distance with `js/cosmology.js` (Planck 2018) and compared with the drawn distance: Centaurus 46.0, Hydra 54.7, Norma 71.7, Perseus 75.9, Coma 105.7, Leo 96.5, Ophiuchus 130.2, Hercules 160.3, A3558 211.9, Horologium-Reticulum 287.4, Corona Borealis 305.0, Bootes Void 226.3 Mpc: all within 1 Mpc of the drawn value (verified). Sloan Great Wall: z = 0.073 gives 318 Mpc, but it was drawn at Gott et al.'s 310 Mpc (their h); moved to 318 Mpc so the whole map uses one distance scale (corrected).
+
+## Sgr A* re-check (December 2026)
+
+From GRAVITY 2022 (M = 4.297e6 Msun, R0 = 8277 pc) with CODATA 2018 G and c: r_s = 1.269e10 m = 0.0848 AU = 10.25 micro-arcsec; shadow 3 sqrt(3) r_s = 53.3 micro-arcsec. All match the code comments (verified). S2 now uses the GRAVITY 2022 elements (a 0.12495", e 0.88441, i 134.70, node 228.19, argp 66.25) in place of Gillessen 2017; period 16.04 yr from Kepler's third law (corrected).

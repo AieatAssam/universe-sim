@@ -39,9 +39,9 @@ const smooth = (a, b, x) => { const c = clamp01((x - a) / (b - a)); return c * c
 // S-star elements from Gillessen et al. 2017 (ApJ 837, 30, arXiv:1611.09144), Table 3, checked row by row:
 // a (arcsec), e, i, node, argument of pericentre (deg), period (yr).
 // Approximation: these were fitted with R0 = 8.32 kpc; converting a to r_s with R0 = 8277 pc shifts sizes by
-// 0.5%. GRAVITY 2022 has since refined S2 to a = 0.12495", e = 0.88441, i = 134.70, node 228.19, argp 66.25.
+// 0.5%. S2 uses the refined GRAVITY 2022 elements instead (a = 0.12495", e = 0.88441, i = 134.70, node 228.19, argp 66.25).
 const S_STARS = [
-  ['S2', 0.1255, 0.8839, 134.18, 226.94, 65.51, 16.0],
+  ['S2', 0.12495, 0.88441, 134.70, 228.19, 66.25, 16.04], // GRAVITY 2022 elements; P from Kepler's third law with M = 4.297e6 Msun, a = 0.12495" x 8277 AU
   ['S1', 0.595, 0.556, 119.14, 342.04, 122.3, 166.0],
   ['S4', 0.357, 0.3905, 80.33, 258.84, 290.8, 77.0],
   ['S6', 0.6574, 0.84, 87.24, 85.07, 116.23, 192.0],
