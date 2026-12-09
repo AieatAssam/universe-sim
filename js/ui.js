@@ -5,7 +5,7 @@
 import {
   LOGT_MIN, LOGT_MAX, LOGT_NOW, T_NOW, T_FIRST_STARS, YEAR, AU, LY, rampLog,
 } from './timeline.js';
-import { FOCI, zoomStops, BODY_BY_ID } from './bodies.js';
+import { FOCI, zoomStops, BODY_BY_ID, BODY_SOURCES } from './bodies.js';
 
 export const SCALE_MIN = 6.3;
 export const SCALE_MAX = 27.0;
@@ -778,11 +778,20 @@ export function createUI({ state, actions, reducedMotion = false }) {
       row('Mean radius', `${nfInt.format(body.R)} km (${num(body.R / 6371)} × Earth)`);
       row('Distance from the Sun', `${num(body.a)} AU`);
       row('Year', body.a < 1.2 ? `${num(365.25 * Math.pow(body.a, 1.5))} days` : `${num(Math.pow(body.a, 1.5))} years`);
-      row('Day (rotation)', `${Math.abs(body.rot) > 48 ? `${num(Math.abs(body.rot) / 24)} days` : `${num(Math.abs(body.rot))} hours`}${body.rot < 0 ? ', backwards' : ''}`);
+      row('Day (rotation)', `${Math.abs(body.rot) > 48 ? `${num(Math.abs(body.rot) / 24)} days` : `${num(Math.abs(body.rot))} hours`}${body.rot < 0 || body.retro ? ', backwards' : ''}`);
       const named = body.moons.map((m) => m.name);
       row('Known moons', body.moonCount ? `${body.moonCount}${named.length ? ` (shown by name: ${named.join(', ')})` : ''}` : 'none');
       table.appendChild(tb);
       b.appendChild(table);
+      const src = make('p', 'when', 'Figures from ');
+      BODY_SOURCES.forEach((r, k) => {
+        if (k) src.appendChild(document.createTextNode(k === BODY_SOURCES.length - 1 ? ' and ' : ', '));
+        const a = make('a', null, r.label);
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+        src.appendChild(a);
+      });
+      src.appendChild(document.createTextNode('.'));
+      b.appendChild(src);
     }
     if (Array.isArray(era.details) && era.details.length) {
       b.appendChild(make('h3', null, 'More detail'));
