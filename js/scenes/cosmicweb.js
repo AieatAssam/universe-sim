@@ -544,8 +544,8 @@ void main() {
   float sz = clamp(px, uMinPx, uMaxPx);
   float flux = min(1.0, (px * px) / (sz * sz));
 
-  // Stars switch on densest first (uThresh sweeps down), then the whole web is lit.
-  float lit = uLit * smoothstep(uThresh, uThresh + 0.28, rank + 0.08 * aInfo.y);
+  // Stars switch on where a peak has collapsed: linear delta above the threshold uThresh (Press-Schechter style).
+  float lit = uLit * smoothstep(uThresh, uThresh + 0.6, aInfo.x + 0.35 * (aInfo.y - 0.5));
   float twinkle = 0.92 + 0.08 * sin(uTime * (0.7 + aInfo.y * 1.9) + aInfo.y * 40.0);
 
   // Colour: young galaxies are blue; with age they redden, clusters first (red and dead ellipticals).
@@ -865,7 +865,11 @@ export default class CosmicWebScene {
     const lit = rampLog(t, T_FIRST_STARS * 0.8, T_FIRST_STARS * 4);
     u.uGas.value = gas * (1 - 0.86 * rampLog(t, T_FIRST_STARS, T_REION_END)) * (1 - rampLog(t, T_NOW, T_LAST_STARS_FORM));
     u.uLit.value = lit;
-    u.uThresh.value = 0.92 - 1.3 * rampLog(t, T_FIRST_STARS, T_SF_PEAK);
+    // Ignition follows structure growth: a peak lights once D(t) * nu * SIGMA_HALO passes the collapse threshold
+    // delta_c = 1.686 (Gunn & Gott 1972; Press & Schechter 1974). SIGMA_HALO = 8.8 is a VISUAL choice standing in
+    // for the rms density of small galaxy-forming haloes; with it about 1% of peaks are lit at 300 Myr (z = 14),
+    // 16% at 1 Gyr and most by the star-formation peak. In units of aInfo.x (rms SIGMA_TARGET):
+    u.uThresh.value = SIGMA_TARGET * 1.686 / (8.8 * Math.max(D, 1e-3));
     const rise = 0.75 + 0.25 * rampLog(t, T_REION_END, T_SF_PEAK);
     const fall = (1 - 0.3 * rampLog(t, T_SF_PEAK, T_NOW)) * (1 - 0.6 * rampLog(t, T_NOW, T_LAST_STARS_FORM));
     const end = 1 - rampLog(t, T_LAST_STARS_FORM, T_STELLIFEROUS_END);
