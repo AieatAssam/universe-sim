@@ -3,7 +3,28 @@
 // Frame: the disc lies in the x-z plane, +y is the North Galactic Pole. Galactocentric (X towards the GC from the
 // Sun's side, Y along Galactic rotation, Z north) maps to three.js as (X, Z, -Y). The Sun sits at X = -8.2 kpc.
 // The Galaxy rotates clockwise seen from the north, so the galactocentric angle theta = atan(-z, x) decreases with
-// time and the four logarithmic arms (pitch 12 deg) trail.
+// time and the four logarithmic arms (pitch 10 deg) trail.
+//
+// SOURCES (identifiers checked against arXiv/DOI, December 2026):
+//   Bland-Hawthorn & Gerhard 2016, ARA&A 54, 529 (arXiv:1602.07702): R0 = 8.2 +/- 0.1 kpc; disc scale length
+//     2.6 +/- 0.5 kpc; thin/thick disc scale heights 300 / 900 pc; long bar half-length 5.0 +/- 0.2 kpc at
+//     28-33 deg to the Sun-centre line.
+//   Reid et al. 2019, ApJ 885, 131 (arXiv:1910.03357): four-arm spiral traced by young massive stars, average
+//     pitch 10 deg for the major arms (individual segments 1-20 deg); the Local arm is an isolated segment.
+//   Eilers et al. 2019, ApJ 871, 120 (arXiv:1810.09466): circular speed 229 km/s at the Sun, gently declining.
+//   Li et al. 2021, ApJ 920, 84 (arXiv:2107.08029): M31 at 761 kpc.  Breuval et al. 2023, ApJ 951, 118
+//     (arXiv:2304.00037): M33 at 840 +/- 11 kpc.  Pietrzynski et al. 2019, Nature 567, 200 (arXiv:1903.08096):
+//     LMC at 49.59 kpc.  Graczyk et al. 2020, ApJ 904, 13 (arXiv:2010.08754): SMC at 62.44 kpc.
+//   Courteau et al. 2011, ApJ 739, 20 (arXiv:1106.3564): M31 disc scale length 5.3 +/- 0.5 kpc.
+//   Bender et al. 2005, ApJ 631, 280 (arXiv:astro-ph/0509839): M31 black hole 1.4e8 Msun.
+//   van der Marel et al. 2012, ApJ 753, 8 and 9 (arXiv:1205.6864, 1205.6865): M31 approaches at 109 km/s on a
+//     nearly radial orbit; first pericentre 3.87 Gyr from now in their models.
+//   Sawala et al. 2025, Nat. Astron. (arXiv:2408.00064): close to 50% chance of NO merger within 10 Gyr; for
+//     the orbits that do merge, the median time is 7.6-8.0 Gyr from now.
+// APPROXIMATE or chosen for looks: a single pitch angle and four identical, symmetric arms (the real arms are
+// irregular segments); the Local-arm spur (schematic); disc flaring, bar thickness, bulge and halo profiles and
+// outer radii; star counts per component; all of M31's internal structure except its disc scale length and
+// orientation; M33/LMC/SMC drawn as featureless blobs; star colours.
 //
 // Rotation is decorative in speed (one solar orbit = SUN_ORBIT_S real seconds) but has the right shape: a flat
 // ~230 km/s rotation curve, so angular speed ~ 1/r. To avoid the winding problem the arms are a density-wave
@@ -13,8 +34,8 @@
 //
 // Time (pure functions of state.t): faint gas cloud that condenses -> first stars in a puffy proto-galaxy ->
 // inside-out disc assembly (T_MW_DISK .. 3 Gyr) -> populations age from blue to yellow/red -> M31 falls in on the
-// radial-orbit timing argument (Kahn & Woltjer 1959) and, on the ~50% merging branch shown here (Sawala+ 2025),
-// the two discs become one Hernquist-profile elliptical by T_MW_M31_MERGER -> star formation ends, stars redden
+// radial-orbit timing argument (Kahn & Woltjer 1959, ApJ 130, 705) and, on the ~50% merging branch shown here
+// (Sawala+ 2025), the two discs become one Hernquist-profile elliptical by T_MW_M31_MERGER (now + 8 Gyr) -> star formation ends, stars redden
 // and dim to remnants -> dynamical evaporation leaves only the central black hole, which finally evaporates.
 
 import {
@@ -23,7 +44,7 @@ import {
 } from '../timeline.js';
 import { makeRng } from './cosmicweb.js';
 
-const R_SUN = 8.2;                       // kpc
+const R_SUN = 8.2;                       // kpc; Bland-Hawthorn & Gerhard 2016 (GRAVITY 2022 measures 8.277)
 const SUN_ORBIT_S = 120;                 // decorative: real seconds per solar orbit
 const OMEGA_SUN = (2 * Math.PI) / SUN_ORBIT_S;
 // Decorative disc time wraps every TAU_WRAP s to keep GPU trig arguments small. TAU_WRAP is a whole multiple of
@@ -32,31 +53,36 @@ const OMEGA_SUN = (2 * Math.PI) / SUN_ORBIT_S;
 // azimuth, so the jump is statistically invisible.
 const TAU_WRAP = 12000;
 const YOUNG_LIFE_S = 12;                 // decorative lifetime of young-star knots
-const PITCH = (12 * Math.PI) / 180;
+const PITCH = (10 * Math.PI) / 180;      // mean pitch of the major arms, Reid et al. 2019 (idealised: one value for all arms)
 const THETA_REF = Math.PI + Math.PI / 4; // places the Sun midway between two arms at R_SUN
-const BAR_ANGLE = Math.PI - (27 * Math.PI) / 180; // near end at positive longitude, ~27 deg from Sun-GC line
-// Merged remnant black hole (Sgr A* + M31's ~1.4e8 Msun). Page 1976: t ~ 2.1e67 yr (M/Msun)^3. Order of magnitude.
+const BAR_ANGLE = Math.PI - (30 * Math.PI) / 180; // near end at positive longitude, 28-33 deg from Sun-GC line (Bland-Hawthorn & Gerhard 2016)
+// Merged remnant black hole (Sgr A* + M31's ~1.4e8 Msun, Bender et al. 2005). Page 1976: t ~ 2.1e67 yr (M/Msun)^3. Order of magnitude.
 const REMNANT_BH_MSUN = SGRA_MASS_MSUN + 1.4e8;
 const T_REMNANT_BH_EVAP = 2.1e67 * YEAR * Math.pow(REMNANT_BH_MSUN, 3);
 
 // Galactocentric (X, Y, Z) -> three (X, Z, -Y)
 const g2t = (X, Y, Z) => [X, Z, -Y];
-// Heliocentric distances and Galactic (l, b) converted by hand: M31 765 kpc (l 121.2, b -21.6), M33 840 kpc
-// (l 133.6, b -31.3), LMC 50 kpc (l 280.5, b -32.9), SMC 62 kpc (l 302.8, b -44.3).
-const M31_POS = g2t(-376.8, 609.0, -281.3);
-const M33_POS = g2t(-503.2, 519.4, -436.8);
-const LMC_POS = g2t(-0.55, -41.3, -27.2);
-const SMC_POS = g2t(15.9, -37.3, -43.3);
+// Heliocentric distances and Galactic (l, b), converted with X = d cos b cos l - R_SUN, Y = d cos b sin l,
+// Z = d sin b: M31 761 kpc (Li+ 2021; l 121.2, b -21.6), M33 840 kpc (Breuval+ 2023; l 133.6, b -31.3),
+// LMC 49.6 kpc (Pietrzynski+ 2019; l 280.5, b -32.9), SMC 62.4 kpc (Graczyk+ 2020; l 302.8, b -44.3).
+const M31_POS = g2t(-374.7, 605.2, -280.1);
+const M33_POS = g2t(-503.2, 519.8, -436.4);
+const LMC_POS = g2t(-0.61, -40.95, -26.94);
+const SMC_POS = g2t(15.99, -37.54, -43.58);
 const SUN_POS = g2t(-R_SUN, 0, 0.02);
 
 // M31 approach: radial Kepler orbit, r = a(1 - cos eta), t proportional to eta - sin eta, eta(now) = 4.1.
+// APPROXIMATE: eta(now) = 4.1 is chosen so that the first close passage falls ~3.8 Gyr from now (van der Marel
+// et al. 2012 find 3.87 Gyr); it implies an approach speed today of ~90 km/s against the measured 109 km/s
+// (matching the speed instead would need eta = 4.2 and a passage in 3.3 Gyr). The spiral-in after R_SPIRAL and
+// its number of turns are schematic; only its end, T_MW_M31_MERGER, is tied to Sawala et al. 2025.
 const ETA_NOW = 4.1;
 const R_M31_NOW = Math.hypot(M31_POS[0], M31_POS[1], M31_POS[2]);
 const A_ORB = R_M31_NOW / (1 - Math.cos(ETA_NOW));
 const K_ORB = (ETA_NOW - Math.sin(ETA_NOW)) / T_NOW;
 const R_SPIRAL = 60; // kpc: below this the orbit is replaced by a decaying spiral into the merger
 const ETA_C = 2 * Math.PI - Math.acos(1 - R_SPIRAL / A_ORB);
-const T_SPIRAL = (ETA_C - Math.sin(ETA_C)) / K_ORB; // ~ now + 3.8 Gyr (first close passage)
+const T_SPIRAL = (ETA_C - Math.sin(ETA_C)) / K_ORB; // ~ now + 3.8 Gyr (first close passage; cf. 3.87 Gyr, van der Marel+ 2012)
 
 /* ------------------------------------------------------------------ shaders */
 
@@ -456,9 +482,12 @@ function mwConfig(N) {
   return {
     total: N,
     nThin: f(0.41), nThick: f(0.09), nYoung: f(0.25), nBar: f(0.09), nBulge: f(0.05), nHalo: f(0.05),
-    rd: 2.6, rdYoung: 3.6, rHole: 0.6, rMax: 25, hThin: 0.12, rArm0: 3.4, armW: 0.55,
+    // rd 2.6 kpc, bar half-length 5.0 kpc: Bland-Hawthorn & Gerhard 2016. hThin 0.19 with the flare terms in
+    // addDisc gives scale heights of 0.30 kpc (thin) and 0.80 kpc (thick) at the Sun (BH&G: 0.30, 0.90).
+    // rdYoung, rHole, rMax, rArm0, armW, bulgeA, haloR, hernA and the spur are visual choices.
+    rd: 2.6, rdYoung: 3.6, rHole: 0.6, rMax: 25, hThin: 0.19, rArm0: 3.4, armW: 0.55,
     arms: 4, pitch: PITCH, thetaRef: THETA_REF, rRef: R_SUN,
-    barL: 4.5, barAngle: BAR_ANGLE, bulgeA: 0.55, haloR: 60, hernA: 4.5,
+    barL: 5.0, barAngle: BAR_ANGLE, bulgeA: 0.55, haloR: 60, hernA: 4.5,
     spur: { frac: 0.05, r0: 7.0, r1: 9.7, pitch: (22 * Math.PI) / 180, theta0: Math.PI + 0.045 },
     satellites: [
       { pos: LMC_POS, n: f(0.017), scale: 1.6, flat: 0.5 },
@@ -472,6 +501,8 @@ function m31Config(N, m33Local) {
   return {
     total: N,
     nThin: f(0.43), nThick: f(0.08), nYoung: f(0.22), nBar: f(0.03), nBulge: f(0.11), nHalo: f(0.05),
+    // rd 5.3 kpc: Courteau et al. 2011. Two arms, 9 deg pitch, the 10 kpc star-forming ring, bar and bulge sizes
+    // are a schematic of M31 (visual choices).
     rd: 5.3, rdYoung: 7, rHole: 0.8, rMax: 32, hThin: 0.18, rArm0: 5, armW: 0.6,
     arms: 2, pitch: (9 * Math.PI) / 180, thetaRef: 0.3, rRef: 10,
     barL: 3, barAngle: 0.4, bulgeA: 1.1, haloR: 90, hernA: 5,
@@ -510,7 +541,8 @@ export default class GalaxyScene {
       uRedden: { value: 0 }, uRemnant: { value: 0 }, uMerge: { value: 0 }, uEvap: { value: 0 },
     };
 
-    // M31 orientation: inclination ~77 deg to our line of sight, position angle ~38 deg (approximate).
+    // M31 orientation: inclination ~77 deg, position angle ~38 deg (standard values, e.g. Courteau et al. 2011;
+    // approximate, and which side of the disc is nearer is not modelled).
     const los = new THREE.Vector3(M31_POS[0] - SUN_POS[0], M31_POS[1] - SUN_POS[1], M31_POS[2] - SUN_POS[2]).normalize();
     const north = new THREE.Vector3(0, 1, 0);
     const e = north.clone().addScaledVector(los, -north.dot(los)).normalize();

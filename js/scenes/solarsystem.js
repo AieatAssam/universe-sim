@@ -8,7 +8,7 @@
 // main sequence brightening, red giant branch to 256 Rsun, helium flash, horizontal branch, AGB with thermal
 // pulses, planetary nebula, white dwarf. Earth's face follows the geological record in broad strokes (magma
 // ocean, Moon-forming impact, water world, snowball episodes, today) and models of its future (oceans lost in
-// ~1 to 1.5 Gyr, then scorched and swallowed). Continents are today's map, increasingly warped away from now
+// ~1 to 1.5 Gyr in 1-D climate models, then scorched and swallowed). Continents are today's map, increasingly warped away from now
 // because the real layouts are unknown or not modelled.
 //
 // Decorative motion (orbital phase, spin, convection) runs on a local clock that never follows the cosmic
@@ -31,14 +31,17 @@ import { BODIES } from '../bodies.js';
 const MYR = 1e6 * YEAR;
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
-const RSUN_AU = 6.957e8 / AU;           // solar radius in AU
+const RSUN_AU = 6.957e8 / AU;           // nominal solar radius in AU (IAU 2015 Resolution B3: 695,700 km)
 const KM_AU = 1e3 / AU;
-const R_WD = 0.0092;                    // white dwarf radius in Rsun (about one Earth radius)
+// White dwarf radius in Rsun for the 0.54 Msun remnant: 0.0132 Rsun = 9,200 km, about 1.4 Earth radii, from the
+// zero-temperature mass-radius relation of Nauenberg (1972, ApJ 175, 417) with mu_e = 2.
+const R_WD = 0.0132;
 const EARTH_ORBIT_SECONDS = 8;          // default decorative clock: one Earth year per 8 s of real time
-const OBLIQUITY = 23.4393 * DEG;
+const OBLIQUITY = 23.4393 * DEG;        // obliquity of the ecliptic at J2000 (JPL: 23.43928 deg)
 const TEX_URL = (name) => new URL(`../../vendor/textures/${name}`, import.meta.url).href;
 
-// GM in km^3/s^2 (JPL), for the local clock and the irregular-moon swarms.
+// GM in km^3/s^2 (JPL Solar System Dynamics, astrodynamic parameters and planetary physical parameters;
+// Pluto is the Pluto-Charon system), for the local clock and the irregular-moon swarms.
 const GM_SUN = 1.32712440018e11;
 const GM = {
   mercury: 22032, venus: 324859, earth: 398600, mars: 42828, ceres: 62.6, jupiter: 1.26687e8,
@@ -699,20 +702,26 @@ void main() {
 `;
 
 // ---------------------------------------------------------------- data
-// Nearest stars: RA (h), Dec (deg), distance (ly), colour temperature (K), relative size.
+// Nearest stars: RA (h), Dec (deg), distance (ly), colour temperature (K), relative size (a drawing choice).
+// Positions (J2000), trigonometric parallaxes and spectral types: RECONS, "The One Hundred Nearest Star
+// Systems" (list as of 1 January 2012), http://www.recons.org/TOP100.posted.htm (fetched December 2026).
+// Distance = 3.2616 ly / parallax in arcseconds. Temperature is the mean dwarf Teff for the RECONS spectral
+// type (given after each name) from Mamajek, "A Modern Mean Dwarf Stellar Color and Effective Temperature
+// Sequence", version 2022.04.16 (after Pecaut & Mamajek 2013, ApJS 208, 9),
+// https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt ; it only sets the colour drawn.
 const NEAR_STARS = [
-  [14.66, -60.83, 4.37, 5790, 1.0],   // Alpha Centauri A+B
-  [14.495, -62.68, 4.24, 3050, 0.45], // Proxima Centauri
-  [17.963, 4.69, 5.96, 3130, 0.45],   // Barnard's Star
-  [10.941, 7.01, 7.86, 2800, 0.4],    // Wolf 359
-  [11.055, 35.97, 8.31, 3550, 0.55],  // Lalande 21185
-  [6.752, -16.72, 8.6, 9900, 1.4],    // Sirius A
-  [1.65, -17.95, 8.73, 2700, 0.4],    // Luyten 726-8
-  [18.83, -23.84, 9.69, 3300, 0.42],  // Ross 154
-  [3.549, -9.46, 10.5, 5080, 0.75],   // Epsilon Eridani
-  [7.655, 5.22, 11.46, 6530, 1.1],    // Procyon
-  [21.115, 38.75, 11.4, 4400, 0.65],  // 61 Cygni
-  [1.734, -15.94, 11.9, 5340, 0.8],   // Tau Ceti
+  [14.66, -60.83, 4.37, 5770, 1.0],   // Alpha Centauri A+B (0.74723"; A is G2 V)
+  [14.495, -62.68, 4.24, 3060, 0.45], // Proxima Centauri (0.76885"; M5 V)
+  [17.963, 4.69, 5.98, 3270, 0.45],   // Barnard's Star (0.54551"; M3.5 V)
+  [10.941, 7.01, 7.78, 2930, 0.4],    // Wolf 359 (0.41910"; M5.5 V)
+  [11.056, 35.97, 8.29, 3560, 0.55],  // Lalande 21185 (0.39325"; M2 V)
+  [6.752, -16.72, 8.58, 9300, 1.4],   // Sirius A (0.38002"; A1 V)
+  [1.65, -17.95, 8.73, 2930, 0.4],    // Luyten 726-8 = BL Ceti + UV Ceti (0.37370"; A is M5.5 V)
+  [18.83, -23.84, 9.67, 3270, 0.42],  // Ross 154 (0.33722"; M3.5 V)
+  [3.549, -9.46, 10.48, 5100, 0.75],  // Epsilon Eridani (0.31122"; K2 V)
+  [7.655, 5.22, 11.44, 6550, 1.1],    // Procyon (0.28517"; F5 IV-V, F5 V value used)
+  [21.115, 38.75, 11.4, 4440, 0.65],  // 61 Cygni (0.28608"; A is K5 V)
+  [1.734, -15.94, 11.9, 5430, 0.8],   // Tau Ceti (0.27397"; G8.5 V, mean of the G8 V and G9 V values)
 ];
 
 // Kepler: eccentric anomaly from mean anomaly.
@@ -723,9 +732,18 @@ function solveKepler(M, e) {
 }
 
 // State of the Sun at time t (seconds). Radii in Rsun, masses in Msun, luminosity in Lsun.
-// Post-main-sequence numbers after Schroeder & Smith (2008, MNRAS 386, 155): tip of the red giant branch at
-// R = 256 Rsun, L = 2730 Lsun, M = 0.668 Msun; horizontal branch near 11 Rsun and 45 Lsun for ~110 Myr; AGB to
-// 149 Rsun, thermal pulses reaching ~180 Rsun; final mass 0.54 Msun.
+// Anchor points are Table 1 of Schroeder & Smith (2008, MNRAS 386, 155; arXiv:0801.4031), age in Gyr:
+//   ZAMS        0.00   L 0.70   Teff 5596 K  R 0.89   M 1.000
+//   present     4.58   L 1.00   Teff 5774 K  R 1.00   M 1.000
+//   MS final   10.00   L 1.84   Teff 5751 K  R 1.37   M 1.000
+//   RGB tip    12.17   L 2730   Teff 2602 K  R 256    M 0.668
+//   ZA-He      12.17   L 53.7   Teff 4667 K  R 11.2   M 0.668   (start of core helium burning)
+//   AGB tip    12.30   L 2090   Teff 3200 K  R 149    M 0.546
+//   AGB tip-TP 12.30   L 4170   Teff 3467 K  R 179    M 0.544   (last thermal pulse)
+// Final white dwarf mass 0.5405 Msun (their section 5). The paths between the anchors are smooth
+// interpolations, not their tracks. Present-day Teff is the IAU 2015 nominal 5772 K (Resolution B3).
+// The pre-main-sequence, the end of core helium burning (18 Rsun, 4500 K) and the post-AGB track
+// (to ~1.1e5 K) are schematic.
 export function sunState(t) {
   const s = { alpha: 0, R: 1, Teff: 5772, M: 1, L: 1, bright: 1, dark: 0, gran: 55, Rmax: 1, pulse: 0, wind: 0, phase: 'ms' };
   const t0 = T_SUN_FORM - 50 * MYR;
@@ -741,20 +759,21 @@ export function sunState(t) {
     s.gran = 10;
     s.phase = 'proto';
   } else if (t < T_SUN_LEAVES_MS) {
-    // Main sequence: L(age) = 1 / (1 + 0.4 (1 - age/4.57 Gyr)) (Gough 1981), ~+10% per Gyr today.
+    // Main sequence: L(age) = 1 / (1 + 0.4 (1 - age/4.57 Gyr)) (Gough 1981, Solar Physics 74, 21), about
+    // +1% per 110 Myr today (Schroeder & Smith 2008). Radius: 0.89 Rsun at zero age, 1.37 Rsun at the end.
     const age = (t - T_SUN_FORM) / GYR;
     const L = 1 / (1 + 0.4 * (1 - age / 4.567));
-    s.R = age < 4.567 ? 0.89 + 0.11 * age / 4.567 : 1 + 0.6 * (age - 4.567) / (msSpan - 4.567);
+    s.R = age < 4.567 ? 0.89 + 0.11 * age / 4.567 : 1 + 0.37 * (age - 4.567) / (msSpan - 4.567);
     s.Teff = 5772 * Math.pow(L / (s.R * s.R), 0.25);
     s.alpha = 1;
   } else if (t < T_SUN_RGB_TIP) {
     // Subgiant, then the red giant branch. Most of the swelling happens in the last few hundred Myr.
     const p = (t - T_SUN_LEAVES_MS) / (T_SUN_RGB_TIP - T_SUN_LEAVES_MS);
     const Lend = 1 / (1 + 0.4 * (1 - msSpan / 4.567));
-    const T0 = 5772 * Math.pow(Lend / (1.6 * 1.6), 0.25);
-    s.R = Math.exp(Math.log(1.6) + (Math.log(256) - Math.log(1.6)) * Math.pow(p, 5));
-    s.Teff = lerp(T0, 2700, smooth(0, 1, Math.pow(p, 2.2)));
-    s.M = 1 - 0.332 * smooth(0.9, 1, p);
+    const T0 = 5772 * Math.pow(Lend / (1.37 * 1.37), 0.25);
+    s.R = Math.exp(Math.log(1.37) + (Math.log(256) - Math.log(1.37)) * Math.pow(p, 5));
+    s.Teff = lerp(T0, 2602, smooth(0, 1, Math.pow(p, 2.2)));
+    s.M = 1 - 0.332 * smooth(0.9, 1, p);         // 0.332 Msun lost on the RGB (S&S 2008)
     s.gran = lerp(55, 5, smooth(0, 1, Math.pow(p, 3)));
     s.wind = smooth(0.93, 1, p);
     s.alpha = 1;
@@ -763,8 +782,8 @@ export function sunState(t) {
     // Helium flash: the core ignites (invisible from outside) and the envelope shrinks. The real
     // contraction takes of order 1e4 to 1e6 yr.
     const p = smooth(0, 1, (t - T_SUN_RGB_TIP) / (T_SUN_HB_START - T_SUN_RGB_TIP));
-    s.R = Math.exp(lerp(Math.log(256), Math.log(11), p));
-    s.Teff = lerp(2700, 4750, p);
+    s.R = Math.exp(lerp(Math.log(256), Math.log(11.2), p));
+    s.Teff = lerp(2602, 4667, p);
     s.M = 0.668;
     s.gran = lerp(5, 22, p);
     s.wind = 1 - p;
@@ -772,8 +791,9 @@ export function sunState(t) {
     s.phase = 'flash';
   } else if (t < T_SUN_HB_END) {
     const p = (t - T_SUN_HB_START) / (T_SUN_HB_END - T_SUN_HB_START);
-    s.R = lerp(11, 18, p * p);
-    s.Teff = lerp(4750, 4500, p);
+    // Core helium burning: starts at 11.2 Rsun, 4667 K, 53.7 Lsun (S&S 2008); the drift to 18 Rsun is schematic.
+    s.R = lerp(11.2, 18, p * p);
+    s.Teff = lerp(4667, 4500, p);
     s.M = 0.668;
     s.gran = 22;
     s.alpha = 1;
@@ -784,9 +804,11 @@ export function sunState(t) {
     const tp = smooth(0.8, 0.86, p);
     const cyc = (p - 0.8) / 0.2 * 4;                    // four pulses
     const pulse = tp * Math.pow(Math.max(0, Math.sin(Math.PI * (cyc % 1))), 6);
+    // Tip: 149 Rsun, 3200 K, 0.546 Msun; at a thermal pulse 179 Rsun and 3467 K (S&S 2008). The number of
+    // pulses drawn (four) follows Sackmann, Boothroyd & Kraemer (1993, ApJ 418, 457).
     s.R = Math.exp(lerp(Math.log(18), Math.log(149), Math.pow(p, 2.5))) * (1 + 0.2 * pulse);
-    s.Teff = lerp(4500, 3050, smooth(0, 1, Math.pow(p, 1.5))) * (1 - 0.06 * pulse);
-    s.M = 0.668 - 0.127 * smooth(0.75, 1, p);
+    s.Teff = lerp(4500, 3200, smooth(0, 1, Math.pow(p, 1.5))) * (1 + 0.083 * pulse);
+    s.M = 0.668 - 0.122 * smooth(0.75, 1, p);
     s.gran = lerp(22, 5, smooth(0, 1, p));
     s.pulse = pulse;
     s.wind = smooth(0.7, 1, p);
@@ -796,7 +818,7 @@ export function sunState(t) {
     // Envelope ejected: the star shrinks and heats at roughly constant luminosity, lighting up the nebula.
     const p = smooth(0, 1, (t - T_SUN_AGB_TIP) / (T_SUN_WHITE_DWARF - T_SUN_AGB_TIP));
     s.R = Math.exp(lerp(Math.log(149), Math.log(R_WD * 4), p));
-    s.Teff = Math.exp(lerp(Math.log(3050), Math.log(1.1e5), p));
+    s.Teff = Math.exp(lerp(Math.log(3200), Math.log(1.1e5), p));
     s.M = 0.541;
     s.gran = lerp(5, 55, p);
     s.wind = 1 - p;
@@ -818,12 +840,26 @@ export function sunState(t) {
   return s;
 }
 
-// Earth's face through time. Every field is 0..1 unless noted. Broad strokes of the record:
-// magma ocean until ~100 Myr after the Moon-forming impact; oceans by 4.4 Gyr ago (Wilde et al. 2001);
-// little emerged land in the Archean; Huronian (~2.4 to 2.1 Gyr ago) and Cryogenian (720 to 635 Myr ago)
-// snowball episodes (Hoffman et al. 1998); land plants from ~470 Myr ago. Future: plants fail as CO2 falls
-// (~0.6 to 1 Gyr), a moist greenhouse strips the oceans by ~1 to 1.5 Gyr (Kasting 1988; Wolf & Toon 2015),
-// then a dry, ever hotter desert until the red giant Sun melts the surface.
+// Earth's face through time. Every field is 0..1 unless noted. Broad strokes of the record, each a smooth
+// ramp between the dates given:
+//   molten  magma ocean while the planet forms and again after the Moon-forming impact, solid within tens of Myr.
+//   ocean   liquid water by 4.4 Gyr ago (Jack Hills zircons: Wilde et al. 2001, Nature 409, 175).
+//   land    little emerged land before ~2.5 Gyr ago (Bindeman et al. 2018, Nature 557, 545).
+//   haze    organic haze at times in the Archean (Zerkle et al. 2012, Nature Geoscience 5, 359).
+//   ice     Paleoproterozoic glaciations 2.43 to 2.22 Gyr ago, at least one of them global (Gumsley et al. 2017,
+//           PNAS 114, 1811), drawn as one episode; Cryogenian snowball glaciations 717 to 635 Myr ago
+//           (Hoffman et al. 1998, Science 281, 1342; Hoffman et al. 2017, Science Advances 3, e1600983, which
+//           gives the Sturtian as 717 to 659 Ma and the Marinoan as about 645 to 635 Ma), drawn as one
+//           episode although the two were separate.
+//   life    land plants from ~470 Myr ago (Wellman et al. 2003, Nature 425, 282). Future: falling CO2 ends
+//           photosynthesis; a biosphere of C4 plants could survive at least another 0.9 Gyr (CO2-limited) to
+//           1.5 Gyr (temperature-limited) (Caldeira & Kasting 1992, Nature 360, 721; abstract read at
+//           https://www.nature.com/articles/360721a0). The green is drawn fading between 0.6 and 1.0 Gyr from
+//           now, ending near the earlier of those two limits; the fade itself is a drawing choice.
+//   ocean   lost 1 to 1.5 Gyr from now: a moist greenhouse once the Sun is 10% brighter, in ~1.1 Gyr (Kasting
+//           1988, Icarus 74, 472; Sackmann et al. 1993, ApJ 418, 457). 3-D climate models put significant water
+//           loss later, near +19% sunlight or ~2 Gyr (Wolf & Toon 2015, JGR Atmospheres 120, 5775).
+//   then a dry, ever hotter desert until the red giant Sun melts the surface (atm and late haze are schematic).
 function earthState(t, out) {
   const ago = (T_NOW - t) / GYR;                 // positive in the past
   const sinceForm = (t - T_SUN_FORM) / MYR;
@@ -833,7 +869,7 @@ function earthState(t, out) {
   out.ocean = smooth(140, 210, sinceForm) * (1 - smooth(1.0, 1.55, -ago));
   out.land = 0.36 + 0.64 * (1 - smooth(0.7, 3.4, ago));
   out.life = (1 - smooth(0.36, 0.5, ago)) * (1 - smooth(0.6, 1.0, -ago));
-  out.ice = Math.max(window(ago, 0.635, 0.72, 0.012), 0.9 * window(ago, 2.1, 2.4, 0.04));
+  out.ice = Math.max(window(ago, 0.635, 0.717, 0.012), 0.9 * window(ago, 2.22, 2.43, 0.04));
   out.cloud = out.ocean * (1 + 0.7 * window(-ago, 0.85, 1.5, 0.15)) * (1 - 0.6 * out.ice);
   out.warp = clamp01(Math.abs(ago) / 0.9);
   out.city = 1 - smooth(1e3, 2e5, Math.abs(t - T_NOW) / YEAR);
@@ -1397,12 +1433,13 @@ export default class SolarSystemScene {
       B.form = smooth(0, 1, (t - (T_SUN_FORM + b.form[0] * MYR)) / ((b.form[1] - b.form[0]) * MYR));
       let aScale, vis;
       if (b.engulf) {
-        // Engulfed by the red giant (Mercury, Venus and, per Schroeder & Smith 2008, Earth via tidal drag).
+        // Engulfed by the red giant near the tip of the RGB: Mercury, Venus and, through tidal drag, Earth
+        // (Schroeder & Smith 2008, section 4: a planet needs a present orbit beyond 1.15 AU to survive).
         const ratio = sun.Rmax * RSUN_AU / b.a;
         aScale = 1 - 0.15 * smooth(0.6, 0.98, ratio);
         vis = 1 - smooth(0.8, 0.98, ratio);
       } else {
-        aScale = 1 / sun.M;  // adiabatic mass loss: a grows as 1/M
+        aScale = 1 / sun.M;  // slow (adiabatic) mass loss: a grows as 1/M (Schroeder & Smith 2008, section 4)
         vis = 1;
       }
       aScale *= outward;
@@ -1583,12 +1620,15 @@ export default class SolarSystemScene {
     this.light.uLightCol.value.setRGB(bb[0] * lightI, bb[1] * lightI, bb[2] * lightI);
     this.light.uSunPosV.value.set(0, 0, 0).applyMatrix4(cam.matrixWorldInverse);
 
-    // Planetary nebula: ejected at the tip of the AGB, expanding at ~20 km/s (4.2 AU per year), lit while
-    // the exposed core is hot and luminous, gone in a few 1e4 yr.
+    // Planetary nebula: ejected at the tip of the AGB and lit while the exposed core is hot. Whether the Sun
+    // makes one is uncertain: Schroeder & Smith (2008) expect too little ejected mass, Gesicki, Zijlstra &
+    // Miller Bertolami (2018, Nature Astronomy 2, 580) predict a faint one. Expansion at 42 km/s = 8.9 AU per
+    // year, the mean true expansion speed of planetary nebulae, which stay visible for 21,000 +/- 5,000 yr
+    // (Jacob, Schoenberner & Steffen 2013, A&A 558, A78).
     const pnAge = (t - T_SUN_AGB_TIP) / YEAR;
     const pnSpan = (T_SUN_PN_END - T_SUN_AGB_TIP) / YEAR;
     const pnA = pnAge > 0 ? smooth(0, 0.12, pnAge / pnSpan) * (1 - smooth(0.6, 1.05, pnAge / pnSpan)) : 0;
-    const pnR = pnAge > 0 ? (150 + 4.2 * pnAge) / 0.6 : 0;      // billboard radius; the bright shell sits at 0.6
+    const pnR = pnAge > 0 ? (150 + 8.9 * pnAge) / 0.6 : 0;      // billboard radius; the bright shell sits at 0.6
     this.pn.visible = pnA > 0.002;
     this.pnMat.uniforms.uInt.value = pnA;
     this.pnMat.uniforms.uRadius.value = pnR;
@@ -1684,8 +1724,12 @@ export default class SolarSystemScene {
         let life = 1;
         const ru = Rg.mat.uniforms;
         if (Rg.ring.main) {
-          // Saturn's rings may be young and short-lived (Iess et al. 2019; O'Donoghue et al. 2019).
-          life = smooth(T_NOW - 0.45 * GYR, T_NOW - 0.3 * GYR, t) * (1 - smooth(T_NOW + 0.1 * GYR, T_NOW + 0.4 * GYR, t));
+          // Saturn's rings may be young and short-lived (debated: Crida et al. 2019, Nature Astronomy 3, 967).
+          // Age: 10 to 100 Myr from the ring mass (Iess et al. 2019, Science 364, eaat2965); no more than
+          // 100 to 400 Myr from dust infall (Kempf et al. 2023, Science Advances 9, eadf8537).
+          // Future: "ring rain" alone drains them in 292 (+818, -124) Myr (O'Donoghue et al. 2019,
+          // Icarus 322, 251, abstract). The fade between 100 and 400 Myr from now is a drawing choice.
+          life = smooth(T_NOW - 0.4 * GYR, T_NOW - 0.1 * GYR, t) * (1 - smooth(T_NOW + 0.1 * GYR, T_NOW + 0.4 * GYR, t));
           if (px > 8 && Rg.tex === null) { Rg.tex = this._texture('saturn_ring.png'); ru.uRingMap.value = Rg.tex.tex; u.uRingMap.value = Rg.tex.tex; }
           ru.uHasMap.value = Rg.tex && Rg.tex.ready ? 1 : 0;
           u.uRingA.value = ru.uHasMap.value * life;
@@ -1715,15 +1759,24 @@ export default class SolarSystemScene {
         let aM = M.aAU;
         let mMolten = 0;
         if (mo.id === 'moon') {
-          // Tidal recession, a ~ (time since the impact)^(2/13) for constant tidal lag, pinned to today's distance.
+          // Tidal recession: da/dt ~ a^(-11/2) for a constant tidal lag, so a ~ (time since the impact)^(2/13)
+          // (Murray & Dermott 1999, Solar System Dynamics, chapter 4), pinned to today's distance and
+          // started at 3.8 Earth radii, about 1.3 Roche radii (Roche limit 2.9 Earth radii), where N-body
+          // simulations of debris disks gather a single moon (Ida et al. 1997 and Kokubo, Ida & Makino 2000,
+          // as summarised in Salmon & Canup 2012, ApJ 760, 83, arXiv:1210.0932, section 1). The Moon gathers in
+          // ~100 yr (Salmon & Canup 2012); here it and the debris ring are drawn over millions of years.
           const since = (t - T_MOON_IMPACT) / MYR;
           exist = smooth(3, 9, since);
           aM = Math.max(3.8 * B.Rau, M.aAU * Math.pow(Math.max(since, 1e-3) / ((T_NOW - T_MOON_IMPACT) / MYR), 2 / 13));
           mMolten = 1 - smooth(10, 120, since);
         } else if (mo.id === 'phobos') {
-          exist = 1 - smooth(T_NOW + 20 * MYR, T_NOW + 40 * MYR, t);   // spirals in and breaks up (Black & Mittal 2015)
+          // Spirals in and breaks up into a ring 20 to 40 Myr from now (Black & Mittal 2015, Nature Geoscience 8, 913,
+          // abstract: https://www.nature.com/articles/ngeo2583).
+          exist = 1 - smooth(T_NOW + 20 * MYR, T_NOW + 40 * MYR, t);
         } else if (mo.id === 'triton') {
-          exist = 1 - smooth(T_NOW + 3.4 * GYR, T_NOW + 3.6 * GYR, t); // tidal decay (Chyba et al. 1989)
+          // Tidal decay to the Roche limit in about 3.6 Gyr for nominal parameters (Chyba, Jankowski & Nicholson
+          // 1989, A&A 219, L23, abstract; 1.4 Gyr in their alternative spin state).
+          exist = 1 - smooth(T_NOW + 3.5 * GYR, T_NOW + 3.7 * GYR, t);
         }
         const mAlpha = alpha * exist;
         const aPx = aM / wpp;
@@ -1737,7 +1790,9 @@ export default class SolarSystemScene {
         const q = M.qOrb;
         if (mo.ecliptic) q.identity(); else q.copy(B.qPole);
         q.multiply(this._q.setFromAxisAngle(this._yAxis, M.node)).multiply(this._q.setFromAxisAngle(this._xAxis, mo.i * DEG));
-        const Mn = M.phase0 + TAU * this.days / mo.P;
+        // Regular moons circle in the direction the planet spins (Uranus's too, though it spins backwards);
+        // a retrograde moon has i > 90, which reverses the motion, so the sign of P is not applied again.
+        const Mn = M.phase0 + Math.sign(b.rot) * TAU * this.days / Math.abs(mo.P);
         let nuA = Mn, r = aM;
         if (mo.e > 0.01) {
           const E = solveKepler(((Mn % TAU) + TAU) % TAU, mo.e);

@@ -36,6 +36,13 @@ const SOLAR = ['solar'];
 const WIDE = ['cosmicweb', 'galaxy'];
 const beat = (id, label, t0, t1, dwell, where = null) => ({ id, label, a: L(t0), b: L(t1), dwell, where });
 
+// Every event TIME comes from timeline.js (sources are cited there and in eras.js). The window around each
+// time (the multipliers and +/- offsets below) and the dwell seconds are presentation choices, not data: a
+// window only says for how long playback lingers. Literal windows: e+ e- annihilation dwells over 0.3-12 s (the
+// process runs from ~1 s to a few minutes); Snowball Earth spans 740-600 million years ago to cover the Sturtian
+// (717 to 659 Ma) and Marinoan (about 645 to 635 Ma) glaciations (Hoffman et al. 2017, Science Advances 3,
+// e1600983, https://doi.org/10.1126/sciadv.1600983); the oceans are lost gradually to a
+// moist greenhouse from ~1.1 Gyr hence (they do not literally boil at that date).
 export const BEATS = [
   beat('inflation', 'Inflation, then the hot Big Bang', T_INFLATION_START * 0.3, T_INFLATION_END * 30, 12),
   beat('electroweak', 'The electroweak force splits: particles gain mass', T_ELECTROWEAK * 0.1, T_ELECTROWEAK * 10, 4),
@@ -50,7 +57,7 @@ export const BEATS = [
   beat('hadean', 'Earth cools; oceans form', T_SUN_FORM + 0.1 * GYR, T_SUN_FORM + 0.8 * GYR, 5, SOLAR),
   beat('snowball', 'Snowball Earth', T_NOW - 0.74 * GYR, T_NOW - 0.6 * GYR, 4, SOLAR),
   beat('now', 'Today', T_NOW - 0.03 * GYR, T_NOW + 0.03 * GYR, 3),
-  beat('oceans', 'A brighter Sun boils Earth’s oceans away', T_EARTH_OCEANS_LOST - 0.3 * GYR, T_EARTH_OCEANS_LOST + 0.6 * GYR, 7, SOLAR),
+  beat('oceans', 'A brighter Sun starts to strip Earth’s oceans away', T_EARTH_OCEANS_LOST - 0.3 * GYR, T_EARTH_OCEANS_LOST + 0.6 * GYR, 7, SOLAR),
   beat('merger', 'The Milky Way meets Andromeda (one possible future)', T_MW_M31_MERGER - 3.5 * GYR, T_MW_M31_MERGER + 2.5 * GYR, 16, ['galaxy']),
   beat('subgiant', 'Hydrogen runs out in the Sun’s core', T_SUN_LEAVES_MS, T_SUN_RGB_TIP - 0.35 * GYR, 5, SOLAR),
   beat('redgiant', 'The Sun swells into a red giant', T_SUN_RGB_TIP - 0.35 * GYR, T_SUN_RGB_TIP, 16, SOLAR),

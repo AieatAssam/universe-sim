@@ -5,7 +5,7 @@
 import {
   LOGT_MIN, LOGT_MAX, LOGT_NOW, T_NOW, T_FIRST_STARS, YEAR, AU, LY, rampLog,
 } from './timeline.js';
-import { FOCI, zoomStops, BODY_BY_ID } from './bodies.js';
+import { FOCI, zoomStops, BODY_BY_ID, BODY_SOURCES } from './bodies.js';
 
 export const SCALE_MIN = 6.3;
 export const SCALE_MAX = 27.0;
@@ -22,12 +22,12 @@ const SIMPLIFICATIONS = [
   'Orbits, rotation and twinkling run at watchable speeds. They do not follow the time readout. Moons keep their true period ratios, and the clock slows as you zoom in so that nothing blurs.',
   'Playback speed adapts: it lingers on events worth watching (the first light, the Sun’s death) and hurries through the long stretches where nothing changes. The time readout is always exact.',
   'Planet and moon surfaces are real spacecraft mosaics where they exist. Regions no spacecraft has imaged, such as the northern halves of Uranus’s moons, are left blank. Earth’s past and future faces, and every other time-dependent change, are reconstructions.',
-  'The Milky Way and Andromeda merger shown is one possible future. Sawala and colleagues (2025) put the chance of a merger within the next 10 billion years at about one half.',
-  'Proton decay has never been observed. The timescale used here is a guess bounded from below by Super-Kamiokande.',
-  'The far future assumes dark energy is a cosmological constant. DESI’s 2025 results hint that it may change over time, which would change everything after today.',
+  'The Milky Way and Andromeda merger shown is one possible future. Sawala and colleagues (2025) put the chance of a merger within the next 10 billion years at close to one half.',
+  'Proton decay has never been observed. The timescale used here is a guess above Super-Kamiokande’s lower limit of 2.4 × 10³⁴ years (Takenaka and colleagues 2020).',
+  'The far future assumes dark energy is a cosmological constant. DESI’s 2025 results hint, at about 3 sigma, that it may change over time, which would change everything after today.',
   'Beyond about a billion light-years the structure is stylised: the pattern is statistically plausible but its voids are larger than real ones.',
   'Planets and stars are drawn larger than life at wide zoom so you can see them, and shrink to their true sizes as you zoom in.',
-  'Every physical quantity comes from one set of parameters (Planck 2018).',
+  'The expansion history, ages, temperatures and horizons all come from one set of parameters (Planck 2018).',
 ];
 
 /* ------------------------------------------------------------------ formatting */
@@ -778,11 +778,31 @@ export function createUI({ state, actions, reducedMotion = false }) {
       row('Mean radius', `${nfInt.format(body.R)} km (${num(body.R / 6371)} × Earth)`);
       row('Distance from the Sun', `${num(body.a)} AU`);
       row('Year', body.a < 1.2 ? `${num(365.25 * Math.pow(body.a, 1.5))} days` : `${num(Math.pow(body.a, 1.5))} years`);
-      row('Day (rotation)', `${Math.abs(body.rot) > 48 ? `${num(Math.abs(body.rot) / 24)} days` : `${num(Math.abs(body.rot))} hours`}${body.rot < 0 ? ', backwards' : ''}`);
+      row('Day (rotation)', `${Math.abs(body.rot) > 48 ? `${num(Math.abs(body.rot) / 24)} days` : `${num(Math.abs(body.rot))} hours`}${body.rot < 0 || body.retro ? ', backwards' : ''}`);
       const named = body.moons.map((m) => m.name);
       row('Known moons', body.moonCount ? `${body.moonCount}${named.length ? ` (shown by name: ${named.join(', ')})` : ''}` : 'none');
       table.appendChild(tb);
       b.appendChild(table);
+      const src = make('p', 'when', 'Figures from ');
+      BODY_SOURCES.forEach((r, k) => {
+        if (k) src.appendChild(document.createTextNode(k === BODY_SOURCES.length - 1 ? ' and ' : ', '));
+        const a = make('a', null, r.label);
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+        src.appendChild(a);
+      });
+      src.appendChild(document.createTextNode('.'));
+      b.appendChild(src);
+      if (Array.isArray(body.sources) && body.sources.length) {
+        const more = make('p', 'when', `About ${body.name}: `);
+        body.sources.forEach((r, k) => {
+          if (k) more.appendChild(document.createTextNode(', '));
+          const a = make('a', null, r.label);
+          a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+          more.appendChild(a);
+        });
+        more.appendChild(document.createTextNode('.'));
+        b.appendChild(more);
+      }
     }
     if (Array.isArray(era.details) && era.details.length) {
       b.appendChild(make('h3', null, 'More detail'));

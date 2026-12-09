@@ -4,6 +4,22 @@
 // Doppler beaming + gravitational redshift) and a lensed procedural star background.
 // Wide: the S-star cluster on Keplerian orbits, the nuclear star cluster and the circumnuclear disk.
 // The ray marcher renders into a reduced-resolution target (adaptive) that is then upscaled.
+//
+// SOURCES (identifiers checked against arXiv/Crossref, December 2026):
+//   GRAVITY Collaboration 2022, A&A 657, L12 (arXiv:2112.07478): M = (4.297 +/- 0.012)e6 Msun,
+//     R0 = 8277 +/- 9 pc (stat.); S2: a = 0.12495", e = 0.88441, i = 134.70 deg, pericentre 2018.38.
+//     With M = 4.3e6 Msun, r_s = 2GM/c^2 = 1.27e10 m = 0.085 AU = 10.3 micro-arcsec at R0.
+//   Event Horizon Telescope Collaboration 2022, ApJL 930, L12 (arXiv:2311.08680): ring diameter 51.8 +/- 2.3
+//     micro-arcsec, consistent with the shadow of a 4e6 Msun black hole. The shadow drawn here has the
+//     Schwarzschild diameter 3 sqrt(3) r_s = 5.196 r_s (53 micro-arcsec at R0).
+//   Gillessen et al. 2017, ApJ 837, 30 (arXiv:1611.09144): S-star orbital elements (table S_STARS below).
+// APPROXIMATE or chosen for looks: the hole is drawn NON-SPINNING (Schwarzschild). The spin of Sgr A* has not
+// been measured (the EHT model comparisons disfavour zero spin), so a Kerr hole would be more faithful. The accretion disc is a schematic thin disc from the Schwarzschild ISCO (3 r_s) to 12 r_s:
+// the real flow is a faint, hot, thick flow, drawn far brighter here so it can be seen; its temperature
+// (4300 K today, hotter near cosmic noon) only sets the colour. The mass history before today is a guess.
+// The ~200-400 extra stars, the nuclear cluster and the circumnuclear disk are random, not catalogued.
+// Orbital phases (M0) of all stars are random, so star positions do not match any calendar date; orbits
+// run at 1 yr per real second.
 import * as THREE_MOD from '../../vendor/three.module.min.js';
 import {
   AU, GYR, SGRA_RS,
@@ -14,14 +30,16 @@ import { GLSL_NOISE, blackbodyRGB, mulberry32, gauss, plasmaGlow } from './solar
 
 const DEG = Math.PI / 180;
 const PC = 3.0857e16;
-const ARCSEC_RS = 8277 * AU / SGRA_RS;           // 1 arcsec at 8.277 kpc (GRAVITY 2022) = 8277 AU, in r_s
+const ARCSEC_RS = 8277 * AU / SGRA_RS;           // 1 arcsec at R0 = 8277 pc (GRAVITY Collaboration 2022) = 8277 AU, in r_s
 const PC_RS = PC / SGRA_RS;
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (a, b, x) => { const c = clamp01((x - a) / (b - a)); return c * c * (3 - 2 * c); };
 
-// Approximate S-star elements after Gillessen et al. 2017 (ApJ 837, 30):
+// S-star elements from Gillessen et al. 2017 (ApJ 837, 30, arXiv:1611.09144), Table 3, checked row by row:
 // a (arcsec), e, i, node, argument of pericentre (deg), period (yr).
+// Approximation: these were fitted with R0 = 8.32 kpc; converting a to r_s with R0 = 8277 pc shifts sizes by
+// 0.5%. GRAVITY 2022 has since refined S2 to a = 0.12495", e = 0.88441, i = 134.70, node 228.19, argp 66.25.
 const S_STARS = [
   ['S2', 0.1255, 0.8839, 134.18, 226.94, 65.51, 16.0],
   ['S1', 0.595, 0.556, 119.14, 342.04, 122.3, 166.0],

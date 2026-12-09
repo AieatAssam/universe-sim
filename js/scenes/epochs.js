@@ -3,26 +3,34 @@
 // (a) The first 400,000 years. Before recombination the universe is an opaque, almost perfectly uniform
 //     plasma: every view, at every zoom, shows the same thing. This scene fills the screen with it.
 //       t < 1e-36 s   Planck / grand-unification epoch. No tested theory: drawn as a dark seething foam.
-//       1e-36..1e-32  Inflation (Guth 1981; Linde 1982). Space doubles ~90 times; quantum fluctuations are
+//       1e-36..1e-32  Inflation (Guth 1981, Phys. Rev. D 23, 347; Linde 1982). HYPOTHESIS: these times assume
+//                     GUT-scale inflation and are not measured. Space doubles at least ~90 times (the >~60
+//                     e-folds needed to solve the horizon problem); quantum fluctuations are
 //                     stretched past the horizon and freeze in. Shown as a scale-free outward zoom of a noise
 //                     field. The universe is cold and empty while this happens.
 //       ~1e-32 s      Reheating: the inflaton's energy decays into particles. This is the hot Big Bang
 //                     proper, and it happens everywhere at once, so the whole screen flashes. It is not an
 //                     explosion from a point.
-//       ..1e-12 s     Quark-gluon plasma; all particles massless until the Higgs field switches on
-//                     (electroweak symmetry breaking, ~160 GeV).
-//       ~1e-5 s       QCD crossover (~155 MeV; HotQCD 2019): quarks bind in threes into protons and neutrons.
+//       ..~1e-11 s    Quark-gluon plasma; all particles massless until the Higgs field switches on
+//                     (electroweak crossover at 159.5 +/- 1.5 GeV: D'Onofrio & Rummukainen 2016, Phys. Rev. D 93,
+//                     025003, arXiv:1508.07161; that temperature is reached at ~9e-12 s in cosmology.js).
+//       ~1e-5 s       QCD crossover (156.5 +/- 1.5 MeV: HotQCD, Bazavov et al. 2019, Phys. Lett. B 795, 15,
+//                     arXiv:1812.08235): quarks bind in threes into protons and neutrons.
 //                     Matter and antimatter annihilate, leaving about one baryon per 1.6 billion photons
-//                     (Planck 2018).
-//       ~1 s          Neutrinos decouple; electrons and positrons annihilate (to ~14 s).
-//       10 s..20 min  Big Bang nucleosynthesis: nearly all neutrons end up in helium-4, 24.7% of the mass
-//                     (Cyburt et al. 2016; Pitrou et al. 2018), one helium nucleus per ~12 protons.
+//                     (eta = 6.1e-10; Planck 2018, arXiv:1807.06209).
+//       ~1 s          Neutrinos decouple (T ~ 1 MeV); electrons and positrons annihilate as the temperature
+//                     falls below the electron mass, from roughly 1 s to a few minutes (approximate).
+//       10 s..20 min  Big Bang nucleosynthesis (most helium forms near 3 minutes): nearly all neutrons end up
+//                     in helium-4, 24.7% of the mass (Y_P = 0.24709 +/- 0.00017: Pitrou et al. 2018, Phys. Rep.,
+//                     doi:10.1016/j.physrep.2018.04.005, arXiv:1801.08023; Cyburt et al. 2016, Rev. Mod. Phys. 88, 015004,
+//                     arXiv:1505.01076), one helium nucleus per ~12 protons.
 //       ..372,000 yr  Photon epoch: a glowing fog whose colour is the blackbody colour of the real radiation
 //                     temperature from cosmology.js; sound waves (baryon acoustic oscillations) cross it.
 //       372,000 yr    Recombination: the fog clears. The CMB anisotropies are revealed (procedural Gaussian
 //                     field, shown in Planck-style false colour at a contrast of ~1e5), then the true glow
 //                     reddens into the infrared and fades: the dark ages. The scenes underneath take over.
-// (b) The far future (Dyson 1979; Adams & Laughlin 1997), drawn additively over the other scenes:
+// (b) The far future (Dyson 1979, Rev. Mod. Phys. 51, 447; Adams & Laughlin 1997, Rev. Mod. Phys. 69, 337,
+//     arXiv:astro-ph/9701131), drawn additively over the other scenes. All of it is extrapolation:
 //       1e14..1e40 yr Degenerate era: cooling white dwarfs, brown dwarfs and neutron stars. Rare flashes when
 //                     brown dwarfs collide and ignite a new red dwarf, or white dwarfs merge as supernovae.
 //                     If protons decay (never observed) the remnants dissolve by ~1e40 yr.
@@ -36,7 +44,9 @@
 // strong charge, not real colours. Before ~1e-32 s everything is conjecture. The early universe was far too
 // bright to look at: brightness is compressed. The annihilation leftover is drawn as ~1 in 3, not 1 in 1e9.
 // Hawking glow and the horizon glow are exaggerated by dozens of orders of magnitude so they can be seen;
-// flash rates in the degenerate era are decorative (real ones: one per ~1e11..1e12 yr per galaxy).
+// flash rates in the degenerate era are decorative (real one: about one brown-dwarf collision per 1e11 yr per
+// galaxy, Adams & Laughlin 1997, sect. III.C). The thresholds in update() and labels() are in log10(seconds); the
+// widths of the cross-fades between epochs are chosen for looks (the real transitions are smooth crossovers).
 // Expansion is shown by particles drifting apart, a doubling of spacing per tenfold growth of space, after
 // which a new generation fades in: the true dilution (x1000 in density per tenfold stretch) cannot be drawn.
 // Motion (jitter, drift) follows real time; what is on screen is a pure function of cosmic time.
@@ -526,13 +536,13 @@ export default class EpochsScene {
       u.uZoom.value = Math.max(0, (lt + 36.6) * 6) + 64;
       u.uFlash.value = flash;
       u.uQuark.value = sm(-31.6, -30.4, lt) * (1 - sm(-4.6, -4.2, lt));
-      u.uMassless.value = 1 - sm(-12.5, -11.5, lt);
+      u.uMassless.value = 1 - sm(-11.55, -10.55, lt);              // electroweak crossover, centred on ~9e-12 s
       u.uBind.value = sm(-5.7, -4.8, lt);
       u.uQKeep.value = 0.85 - 0.5 * sm(-5.0, -4.3, lt);            // annihilation thins the soup
       u.uNuc.value = sm(-4.6, -4.2, lt) * (1 - sm(3.6, 6.0, lt));
       u.uFuse.value = sm(1.0, 2.8, lt);                             // 10 s to ~10 min
       u.uLep.value = sm(-4.6, -4.0, lt) * (1 - sm(3.4, 5.0, lt));
-      u.uLepKeep.value = 0.9 - 0.72 * sm(-0.2, 1.2, lt);            // e+ e- annihilation, ~1 to 14 s
+      u.uLepKeep.value = 0.9 - 0.72 * sm(0.0, 2.5, lt);             // e+ e- annihilation, ~1 s to a few minutes
       u.uBao.value = sm(5.5, 9, lt) * (1 - sm(13.3, 13.9, lt));
       u.uBaoR.value = sm(5.5, LT_RECOMB, lt);
       u.uCmb.value = sm(LT_RECOMB - 0.12, LT_RECOMB + 0.08, lt);
@@ -541,7 +551,7 @@ export default class EpochsScene {
       // Fog colour. Past ~40,000 K a blackbody only gets bluer-white, so the hot epochs get a quiet tint
       // per regime (symbolic); from ~1e11 s on it is the true blackbody colour of the radiation.
       const bg = this._bg, bb = blackbody(T, this._bb);
-      const ew = sm(-12.5, -11.5, lt), had = sm(-5.2, -4.2, lt), ph = sm(3.5, 6.5, lt), real = sm(9.5, 11.6, lt);
+      const ew = sm(-11.55, -10.55, lt), had = sm(-5.2, -4.2, lt), ph = sm(3.5, 6.5, lt), real = sm(9.5, 11.6, lt);
       bg[0] = mix(mix(mix(0.9, 1.0, ew), 0.92, had), 1.0, ph);
       bg[1] = mix(mix(mix(0.86, 0.95, ew), 0.96, had), 0.98, ph);
       bg[2] = mix(mix(mix(1.0, 0.84, ew), 1.0, had), 0.94, ph);
@@ -598,8 +608,8 @@ export default class EpochsScene {
       if (lt < -36.6) text = 'Quantum foam (speculative)';
       else if (lt < -32.25) text = 'Inflation stretches tiny ripples';
       else if (lt < -30.8) text = 'Reheating: the hot Big Bang';
-      else if (lt < -12.6) text = 'Quark-gluon plasma';
-      else if (lt < -11.2) text = 'Higgs field on: mass appears';
+      else if (lt < -11.65) text = 'Quark-gluon plasma';
+      else if (lt < -10.25) text = 'Higgs field on: mass appears';
       else if (lt < -5.7) text = 'Quarks, gluons, leptons';
       else if (lt < -4.2) text = 'Quarks bind in threes';
       else if (lt < -0.2) text = 'Protons, neutrons, leptons';
