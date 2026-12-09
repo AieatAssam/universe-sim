@@ -310,3 +310,7 @@ Milestones before the star-formation peak belong to the early-era ledger (docs/s
 - Era refs changed: sun (minus dickey1994); present (minus fixsen2009, sawala2025; plus tully2019, clowes2013, horvath2014);
   degenerate and blackholes (minus dyson1979); SCENE_NOTES blackhole (minus su2010); galaxy (plus adams1997);
   solar (plus sackmann1993, chyba1989, zerkle2012, bindeman2018, gumsley2017, wellman2003, caldeira1992, wolf2015, adams1997, takenaka2020).
+
+## Row-by-row source re-check (December 2026)
+
+Every verified or corrected row across early.md, late.md and scenes.md that quotes a published value was re-checked against the source text: about 90 rows. Sources: 40 arXiv abstracts (export.arxiv.org API), 16 arXiv PDFs read in full (incl. Planck 2018 VI and X, Cyburt 2016, GRAVITY 2022, Bland-Hawthorn and Gerhard 2016, Schroeder and Smith 2008, Adams and Laughlin 1997, Gillessen 2017), the NIST CODATA 2018 table and the PDG 2024 GUT and BBN reviews (M_G ~ 2 x 10^16 GeV, eq. 93.6; n/p ~ 1/6 at freeze-out, 1/7 when reactions begin). Result: no mismatches (verified). Not re-fetched this time: about 10 rows whose sources are journal or agency pages without an arXiv copy (Penzias and Wilson 1965, Smoot 1992, Connelly 2012, Barboni 2017, Iess 2019, Kempf 2023, Hoffman 2017 and NASA/Reading pages); they keep their original verification. GRB 090423: the abstract gives z = 8.26; the label "z 8.2" is a rounding.
