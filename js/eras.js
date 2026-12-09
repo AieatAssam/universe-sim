@@ -15,10 +15,13 @@ import {
 } from './timeline.js';
 
 export const REFERENCES = {
-  // ---- nearest stars (the RECONS server offers only plain http; its https certificate fails)
-  recons2012: { authors: 'Research Consortium On Nearby Stars (RECONS)', year: 2012,
-    title: 'The One Hundred Nearest Star Systems (list as of 1 January 2012)', journal: 'RECONS web list, Georgia State University',
-    url: 'http://www.recons.org/TOP100.posted.htm' },
+  // ---- nearest stars: positions and parallaxes from the ESA Gaia archive (Gaia DR3; Hipparcos new reduction for the bright stars)
+  gaia2023: { authors: 'Gaia Collaboration, Vallenari, A., et al.', year: 2023,
+    title: 'Gaia Data Release 3: Summary of the content and survey properties', journal: 'A&A 674, A1',
+    url: 'https://arxiv.org/abs/2208.00211' },
+  vanleeuwen2007: { authors: 'van Leeuwen, F.', year: 2007,
+    title: 'Validation of the new Hipparcos reduction', journal: 'A&A 474, 653',
+    url: 'https://arxiv.org/abs/0708.1752' },
   pecaut2013: { authors: 'Pecaut, M. J., Mamajek, E. E.', year: 2013,
     title: 'Intrinsic Colors, Temperatures, and Bolometric Corrections of Pre-main-sequence Stars', journal: 'ApJS 208, 9 (table updated by Mamajek, version 2022.04.16)',
     url: 'https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt' },
@@ -799,7 +802,7 @@ export const ERAS = [
       solar: 'Playback slows here so that each stage can be watched. Earth dries out and browns. The Sun swells and reddens, swallowing Mercury, Venus and Earth while the outer orbits widen; it shrinks to an orange giant, swells again in pulses, then throws off a glowing shell and leaves a tiny white dwarf. The nebula is drawn brighter than the faint one expected, and Neptune loses Triton along the way.',
       blackhole: 'Sgr A* is drawn unchanged. On the merger branch it would spiral in towards Andromeda\'s black hole and merge with it, in simulations less than 17 million years after the galaxies merge (Schiavi and colleagues 2020).',
     },
-    refs: ['recons2012', 'pecaut2013', 'schroeder2008', 'sackmann1993', 'wolf2015', 'gesicki2018', 'nauenberg1972', 'chyba1989', 'sawala2025', 'schiavi2020'],
+    refs: ['gaia2023', 'vanleeuwen2007', 'pecaut2013', 'schroeder2008', 'sackmann1993', 'wolf2015', 'gesicki2018', 'nauenberg1972', 'chyba1989', 'sawala2025', 'schiavi2020'],
     liberties: [
       'The planetary nebula is drawn much brighter than the faint one expected, and playback slows so that the brief nebula, staged here as 30,000 years, is not missed. How long each short stage lasts on screen is a staging choice.',
       'The helium flash happens deep in the core and would not be visible. The Sun’s last pulses, four as in Sackmann and colleagues (1993), are stretched over millions of years; real ones are far quicker.',
@@ -1071,10 +1074,10 @@ export const SCENE_NOTES = {
       'The Moon’s slow assembly is illustrative: it and its ring of debris are shown gathering over about ten million years, where models suggest about a century (Salmon and Canup 2012). Its retreat follows a simple tidal law pinned to today’s distance, not a reconstruction.',
       'Saturn’s rings are drawn fading in between 400 and 100 million years ago and fading out between 100 and 400 million years from now. Both windows are illustrative choices guided by the published ranges (ages of 10 to 400 million years; about 300 million years left at the measured rate of ring rain), and the young-ring view itself is debated.',
       'The early Mars ocean’s extent and timing are illustrative: it is drawn filling the northern lowlands from about 4.3 billion years ago and gone by about 3.4 billion. Di Achille and Hynek (2010) propose an ocean about 3.5 billion years ago covering up to a third of the planet.',
-      'The nearest stars around the Sun sit at their measured positions and distances from the RECONS list; their colours use the mean temperature for each star’s spectral type (Pecaut and Mamajek 2013). Their sizes and brightness are illustrative.',
+      'The nearest stars around the Sun sit at their measured positions and parallax distances from Gaia DR3, or the Hipparcos new reduction for the brightest stars (van Leeuwen 2007); their colours use the mean temperature for each star’s spectral type (Pecaut and Mamajek 2013). Their sizes and brightness are illustrative.',
       'How quickly each planet forms is schematic, and Phobos and Triton are faded out smoothly around their published dates. In the far future, the dates at which the white dwarf Sun goes dark (10¹⁵ years) and at which proton decay, if it happens, dissolves it (10³⁴ to 10⁴⁰ years) are illustrative.',
     ],
-    refs: ['recons2012', 'pecaut2013', 'schroeder2008', 'sackmann1993', 'nauenberg1972', 'jacob2013', 'gesicki2018', 'iess2019', 'kempf2023', 'crida2019', 'hyodo2024', 'odonoghue2019', 'black2015', 'chyba1989',
+    refs: ['gaia2023', 'vanleeuwen2007', 'pecaut2013', 'schroeder2008', 'sackmann1993', 'nauenberg1972', 'jacob2013', 'gesicki2018', 'iess2019', 'kempf2023', 'crida2019', 'hyodo2024', 'odonoghue2019', 'black2015', 'chyba1989',
       'wilde2001', 'zerkle2012', 'bindeman2018', 'gumsley2017', 'hoffman1998', 'hoffman2017', 'wellman2003', 'caldeira1992', 'wolf2015', 'salmon2012', 'diachille2010', 'adams1997', 'takenaka2020'],
   },
 };

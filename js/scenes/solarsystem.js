@@ -703,25 +703,25 @@ void main() {
 
 // ---------------------------------------------------------------- data
 // Nearest stars: RA (h), Dec (deg), distance (ly), colour temperature (K), relative size (a drawing choice).
-// Positions (J2000), trigonometric parallaxes and spectral types: RECONS, "The One Hundred Nearest Star
-// Systems" (list as of 1 January 2012), http://www.recons.org/TOP100.posted.htm (fetched December 2026).
-// Distance = 3.2616 ly / parallax in arcseconds. Temperature is the mean dwarf Teff for the RECONS spectral
+// Positions and trigonometric parallaxes: ESA Gaia archive (gea.esac.esa.int, queried December 2026), Gaia DR3
+// (Gaia Collaboration 2023, A&A 674, A1) for faint stars, Hipparcos new reduction (van Leeuwen 2007, A&A 474, 653)
+// for bright stars that saturate Gaia. Distance = 3261.56 ly / parallax in mas. Temperature is the mean dwarf Teff for the catalogued spectral
 // type (given after each name) from Mamajek, "A Modern Mean Dwarf Stellar Color and Effective Temperature
 // Sequence", version 2022.04.16 (after Pecaut & Mamajek 2013, ApJS 208, 9),
 // https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt ; it only sets the colour drawn.
 const NEAR_STARS = [
-  [14.66, -60.83, 4.36, 5770, 1.0],   // Alpha Centauri A+B (0.74723"; A is G2 V)
-  [14.495, -62.68, 4.24, 3060, 0.45], // Proxima Centauri (0.76885"; M5 V)
-  [17.963, 4.69, 5.98, 3270, 0.45],   // Barnard's Star (0.54551"; M3.5 V)
-  [10.941, 7.01, 7.78, 2930, 0.4],    // Wolf 359 (0.41910"; M5.5 V)
-  [11.056, 35.97, 8.29, 3560, 0.55],  // Lalande 21185 (0.39325"; M2 V)
-  [6.752, -16.72, 8.58, 9300, 1.4],   // Sirius A (0.38002"; A1 V)
-  [1.65, -17.95, 8.73, 2930, 0.4],    // Luyten 726-8 = BL Ceti + UV Ceti (0.37370"; A is M5.5 V)
-  [18.83, -23.84, 9.67, 3270, 0.42],  // Ross 154 (0.33722"; M3.5 V)
-  [3.549, -9.46, 10.48, 5100, 0.75],  // Epsilon Eridani (0.31122"; K2 V)
-  [7.655, 5.22, 11.44, 6550, 1.1],    // Procyon (0.28517"; F5 IV-V, F5 V value used)
-  [21.115, 38.75, 11.4, 4440, 0.65],  // 61 Cygni (0.28608"; A is K5 V)
-  [1.734, -15.94, 11.9, 5430, 0.8],   // Tau Ceti (0.27397"; G8.5 V, mean of the G8 V and G9 V values)
+  [14.66, -60.83, 4.32, 5770, 1.0],   // Alpha Centauri A+B (HIP 71683 754.81 mas; A is G2 V)
+  [14.495, -62.68, 4.25, 3060, 0.45], // Proxima Centauri (Gaia DR3 768.07 mas; M5 V)
+  [17.963, 4.69, 5.96, 3270, 0.45],   // Barnard's Star (Gaia DR3 546.98 mas; M3.5 V)
+  [10.941, 7.01, 7.86, 2930, 0.4],    // Wolf 359 (Gaia DR3 415.18 mas; M5.5 V)
+  [11.056, 35.97, 8.30, 3560, 0.55],  // Lalande 21185 (Gaia DR3 392.75 mas; M2 V)
+  [6.752, -16.72, 8.60, 9300, 1.4],   // Sirius A (HIP 32349 379.21 mas; A1 V)
+  [1.65, -17.95, 8.72, 2930, 0.4],    // Luyten 726-8 = BL Ceti + UV Ceti (Gaia DR3 BL Cet 373.84 mas; A is M5.5 V)
+  [18.83, -23.84, 9.71, 3270, 0.42],  // Ross 154 (Gaia DR3 336.03 mas; M3.5 V)
+  [3.549, -9.46, 10.49, 5100, 0.75],  // Epsilon Eridani (HIP 16537 310.94 mas; K2 V)
+  [7.655, 5.22, 11.46, 6550, 1.1],    // Procyon (HIP 37279 284.56 mas; F5 IV-V, F5 V value used)
+  [21.115, 38.75, 11.40, 4440, 0.65],  // 61 Cygni (Gaia DR3 A 286.01 mas; A is K5 V)
+  [1.734, -15.94, 11.91, 5430, 0.8],   // Tau Ceti (HIP 8102 273.96 mas; G8.5 V, mean of the G8 V and G9 V values)
 ];
 
 // Kepler: eccentric anomaly from mean anomaly.
