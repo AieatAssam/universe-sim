@@ -706,18 +706,19 @@ void main() {
 // Positions and trigonometric parallaxes: ESA Gaia archive (gea.esac.esa.int, queried December 2026), Gaia DR3
 // (Gaia Collaboration 2023, A&A 674, A1) for faint stars, Hipparcos new reduction (van Leeuwen 2007, A&A 474, 653)
 // for bright stars that saturate Gaia. Distance = 3261.56 ly / parallax in mas. Spectral types: NStars (Gray et al. 2003 AJ 126, 2048; 2006 AJ 132, 161) for
-// stars earlier than M0, the Kirkpatrick, Henry & McCarthy (1991, ApJS 77, 417) M-dwarf sequence for red dwarfs.
+// stars earlier than M0, the Palomar/MSU survey (Reid et al. 1995 AJ 110, 1838;
+// Hawley et al. 1996 AJ 112, 2799; VizieR III/198) for red dwarfs. All 12 checked against those tables, Dec 2026.
 // Temperature is the mean dwarf Teff for that spectral
 // type (given after each name) from Mamajek, "A Modern Mean Dwarf Stellar Color and Effective Temperature
 // Sequence", version 2022.04.16 (after Pecaut & Mamajek 2013, ApJS 208, 9),
 // https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt ; it only sets the colour drawn.
 const NEAR_STARS = [
   [14.66, -60.83, 4.32, 5770, 1.0],   // Alpha Centauri A+B (HIP 71683 754.81 mas; A is G2 V)
-  [14.495, -62.68, 4.25, 3060, 0.45], // Proxima Centauri (Gaia DR3 768.07 mas; M5 V)
-  [17.963, 4.69, 5.96, 3270, 0.45],   // Barnard's Star (Gaia DR3 546.98 mas; M3.5 V)
+  [14.495, -62.68, 4.25, 2930, 0.45], // Proxima Centauri (Gaia DR3 768.07 mas; M5.5 V)
+  [17.963, 4.69, 5.96, 3210, 0.45],   // Barnard's Star (Gaia DR3 546.98 mas; M4 V)
   [10.941, 7.01, 7.86, 2930, 0.4],    // Wolf 359 (Gaia DR3 415.18 mas; M5.5 V)
   [11.056, 35.97, 8.30, 3560, 0.55],  // Lalande 21185 (Gaia DR3 392.75 mas; M2 V)
-  [6.752, -16.72, 8.60, 9300, 1.4],   // Sirius A (HIP 32349 379.21 mas; A1 V)
+  [6.752, -16.72, 8.60, 9300, 1.4],   // Sirius A (HIP 32349 379.21 mas; A0mA1 Va, A1 V value used)
   [1.65, -17.95, 8.72, 2930, 0.4],    // Luyten 726-8 = BL Ceti + UV Ceti (Gaia DR3 BL Cet 373.84 mas; A is M5.5 V)
   [18.83, -23.84, 9.71, 3270, 0.42],  // Ross 154 (Gaia DR3 336.03 mas; M3.5 V)
   [3.549, -9.46, 10.49, 5100, 0.75],  // Epsilon Eridani (HIP 16537 310.94 mas; K2 V)
