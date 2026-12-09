@@ -14,6 +14,8 @@
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="js/timeline.js">
 <link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/bodies.js">
+<link rel="modulepreload" href="js/pacing.js">
 </head>
 <body>
 <canvas id="gl" aria-label="Simulation view. Drag to turn it, pinch or scroll to zoom, double-tap to reset."></canvas>
@@ -22,22 +24,23 @@
 <header id="hud">
   <h1 id="era-name">Loading</h1>
   <p id="era-tagline"></p>
+  <p id="beat" hidden></p>
   <table id="readout">
     <tbody>
       <tr><th scope="row">Time</th><td><span id="ro-time"></span><span id="ro-rel" hidden></span></td></tr>
       <tr><th scope="row" id="ro-z-label">Redshift</th><td id="ro-z"></td></tr>
       <tr><th scope="row">Temperature</th><td id="ro-temp"></td></tr>
       <tr><th scope="row">View</th><td id="ro-scale"></td></tr>
+      <tr id="ro-rate-row" hidden><th scope="row">Playback</th><td id="ro-rate"></td></tr>
     </tbody>
   </table>
   <div id="chips" aria-live="polite"></div>
 </header>
 
 <nav id="zoom" aria-label="Zoom">
-  <div id="focus-toggle" role="group" aria-label="Zoom in towards">
-    <button type="button" data-focus="sun" aria-pressed="true">Sun</button>
-    <button type="button" data-focus="sgra" aria-pressed="false">Sgr A*</button>
-  </div>
+  <label id="focus-pick"><span>Zoom in on</span>
+    <select id="focus-select" aria-label="Zoom in towards"></select>
+  </label>
   <div id="rail-wrap">
     <div id="rail-stops"></div>
     <canvas id="rail" role="slider" tabindex="0" aria-label="View size" aria-orientation="vertical"></canvas>
@@ -45,7 +48,7 @@
 </nav>
 
 <footer id="dock">
-  <p id="hint">Drag the scale to travel through time. Pinch to zoom.</p>
+  <p id="hint">Press Play, or drag the scale to travel through time. Pinch or scroll to zoom.</p>
   <div id="controls">
     <button type="button" id="btn-explain" aria-expanded="false" aria-controls="sheet">Explain</button>
     <span class="gap"></span>

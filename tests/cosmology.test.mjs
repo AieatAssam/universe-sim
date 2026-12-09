@@ -82,6 +82,36 @@ test('evolving dark energy parameters stay finite', () => {
   }
 });
 
+test('particle horizon today ~46.3 Gly (14.2 Gpc) within 2%', () => {
+  const gly = c.particleHorizon(c.age()) / TL.LY / 1e9;
+  assert.ok(rel(gly, 46.3) < 0.02, `particle horizon = ${gly} Gly`);
+});
+
+test('event horizon today ~16.6 Gly within 4%', () => {
+  const gly = c.eventHorizon(c.age()) / TL.LY / 1e9;
+  assert.ok(rel(gly, 16.6) < 0.04, `event horizon = ${gly} Gly`);
+});
+
+test('comoving distance: z=1 ~3400 Mpc, z=1090 ~13.9 Gpc, Hubble radius 4431 Mpc', () => {
+  const d1 = c.comovingDistance(1) / TL.MPC;
+  assert.ok(rel(d1, 3400) < 0.02, `D_C(1) = ${d1} Mpc`);
+  const dls = c.comovingDistance(1090) / TL.MPC;
+  assert.ok(rel(dls, 13900) < 0.02, `D_C(1090) = ${dls} Mpc`);
+  assert.ok(rel(c.comovingHubbleRadius(c.age()) / TL.MPC, 4431) < 0.01);
+});
+
+test('horizons behave in the far future and the deep past', () => {
+  const far = c.eventHorizon(1e12 * TL.YEAR);
+  assert.ok(far >= 0 && far < TL.MPC * 1e-6, `comoving event horizon shrinks to nothing: ${far}`);
+  assert.ok(c.particleHorizon(1e30 * TL.YEAR) > c.particleHorizon(c.age()));
+  assert.ok(rel(c.particleHorizon(1e30 * TL.YEAR), c.particleHorizon(c.age()) + c.eventHorizon(c.age())) < 1e-6);
+  const rec = c.particleHorizon(TL.T_RECOMB) / TL.MPC;
+  assert.ok(rec > 230 && rec < 320, `particle horizon at recombination = ${rec} Mpc comoving`);
+  assert.ok(c.particleHorizon(1) < c.particleHorizon(100));
+  const s = c.snapshot(c.age());
+  assert.ok(Number.isFinite(s.particleHorizon) && Number.isFinite(s.eventHorizon));
+});
+
 test('ERAS contiguous over LOGT_MIN..LOGT_MAX with valid fields', () => {
   assert.ok(ERAS.length >= 16 && ERAS.length <= 21, `${ERAS.length} eras`);
   assert.equal(ERAS[0].logTStart, TL.LOGT_MIN);

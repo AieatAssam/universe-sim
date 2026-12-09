@@ -5,37 +5,23 @@
 import {
   LOGT_MIN, LOGT_MAX, LOGT_NOW, T_NOW, T_FIRST_STARS, YEAR, AU, LY, rampLog,
 } from './timeline.js';
+import { FOCI, zoomStops, BODY_BY_ID } from './bodies.js';
 
-export const SCALE_MIN = 10.6;
+export const SCALE_MIN = 6.3;
 export const SCALE_MAX = 27.0;
 const SPAN_S = SCALE_MAX - SCALE_MIN;
 const LOG_YEAR = Math.log10(YEAR);
 
-export const ZOOM_STOPS = {
-  sun: [
-    { label: 'Universe', s: 25.6 },
-    { label: 'Local Group', s: 22.8 },
-    { label: 'Milky Way', s: 21.5 },
-    { label: 'Solar System', s: 13.0 },
-    { label: 'Inner planets', s: 11.9 },
-  ],
-  sgra: [
-    { label: 'Universe', s: 25.6 },
-    { label: 'Local Group', s: 22.8 },
-    { label: 'Milky Way', s: 21.5 },
-    { label: 'Galactic centre', s: 15.2 },
-    { label: 'Event horizon', s: 11.4 },
-  ],
-};
-
-// Decades of log-time per second of wall clock.
-export const SPEEDS = [0.1, 0.5, 2.5];
+// Multiples of the adaptive show clock (see pacing.js).
+export const SPEEDS = [0.3, 1, 3.5];
 const SPEED_LABELS = ['Slow', 'Medium', 'Fast'];
 
 const SIMPLIFICATIONS = [
   'The cosmic web uses the Zel’dovich approximation, which moves matter along straight lines scaled by the growth of structure. It is not an N-body simulation, so it gets the pattern of walls, filaments and voids right but blurs dense clumps.',
   'The cosmic web is drawn in comoving coordinates: the expansion of space is divided out so the structure stays on screen. The readout gives the real redshift and the size of space.',
-  'Orbits, rotation and twinkling run at watchable speeds. They do not follow the time readout.',
+  'Orbits, rotation and twinkling run at watchable speeds. They do not follow the time readout. Moons keep their true period ratios, and the clock slows as you zoom in so that nothing blurs.',
+  'Playback speed adapts: it lingers on events worth watching (the first light, the Sun’s death) and hurries through the long stretches where nothing changes. The time readout is always exact.',
+  'Planet and moon surfaces are real spacecraft mosaics where they exist. Regions no spacecraft has imaged, such as the northern halves of Uranus’s moons, are left blank. Earth’s past and future faces, and every other time-dependent change, are reconstructions.',
   'The Milky Way and Andromeda merger shown is one possible future. Sawala and colleagues (2025) put the chance of a merger within the next 10 billion years at about one half.',
   'Proton decay has never been observed. The timescale used here is a guess bounded from below by Super-Kamiokande.',
   'The far future assumes dark energy is a cosmological constant. DESI’s 2025 results hint that it may change over time, which would change everything after today.',
@@ -68,15 +54,30 @@ export function sci(L) {
 const unit = (v, one, many) => `${v} ${v === '1' ? one : many}`;
 
 // Years written for people: "380,000 years", "13.8 billion years", "10²⁰ years".
-function years(yr) {
-  if (yr < 1e6) return unit(num(yr), 'year', 'years');
-  if (yr < 1e9) return `${num(yr / 1e6)} million years`;
-  if (yr < 1e12) return `${num(yr / 1e9)} billion years`;
-  if (yr < 1e15) return `${num(yr / 1e12)} trillion years`;
+const nfCache = new Map();
+function numD(x, digits) {
+  if (!Number.isFinite(x)) return '-';
+  if (!(digits > 3)) return nf.format(x);
+  let f = nfCache.get(digits);
+  if (!f) { f = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: digits, minimumSignificantDigits: digits }); nfCache.set(digits, f); }
+  return f.format(x);
+}
+// Significant digits needed so that a readout of `value` visibly changes when it moves by `res`.
+function digitsFor(value, res) {
+  if (!(res > 0) || !(value > 0)) return 3;
+  return clampN(Math.ceil(Math.log10(value / res)) + 1, 3, 9);
+}
+const clampN = (x, a, b) => Math.min(b, Math.max(a, x));
+function years(yr, digits = 3) {
+  if (yr < 1e6) return unit(numD(yr, digits), 'year', 'years');
+  if (yr < 1e9) return `${numD(yr / 1e6, digits)} million years`;
+  if (yr < 1e12) return `${numD(yr / 1e9, digits)} billion years`;
+  if (yr < 1e15) return `${numD(yr / 1e12, digits)} trillion years`;
   return `${sci(Math.log10(yr))} years`;
 }
 
-export function formatTime(logT) {
+// `res` (seconds, optional) is the smallest change worth showing: it sets the number of digits.
+export function formatTime(logT, res = 0) {
   const t = Math.pow(10, logT);
   if (t < 1e-3) return `${sci(logT)} s`;
   if (t < 1) return `${num(t * 1000)} ms`;
@@ -85,15 +86,31 @@ export function formatTime(logT) {
   if (t < 86400) return unit(num(t / 3600), 'hour', 'hours');
   if (t < YEAR) return unit(num(t / 86400), 'day', 'days');
   if (logT - LOG_YEAR >= 15) return `${sci(logT - LOG_YEAR)} years`;
-  return years(t / YEAR);
+  return years(t / YEAR, digitsFor(t, res));
 }
 
-export function formatRelative(logT) {
+export function formatRelative(logT, res = 0) {
   const t = Math.pow(10, logT);
   const d = t - T_NOW;
-  if (Math.abs(d) < 1e6 * YEAR) return 'The present';
+  if (Math.abs(d) < 1e5 * YEAR) return 'The present';
   if (t < 1e8 * YEAR || Math.abs(d) > 40e9 * YEAR) return '';
-  return d < 0 ? `${years(-d / YEAR)} ago` : `${years(d / YEAR)} from now`;
+  const dg = digitsFor(Math.abs(d), res);
+  return d < 0 ? `${years(-d / YEAR, dg)} ago` : `${years(d / YEAR, dg)} from now`;
+}
+
+// "1 second = 3.2 million years": how much cosmic time passes per second of playback.
+export function formatRate(secPerSec) {
+  if (!(secPerSec > 0)) return '';
+  const L = Math.log10(secPerSec);
+  let v;
+  if (secPerSec < 1e-3) v = `${sci(L)} s`;
+  else if (secPerSec < 60) v = unit(num(secPerSec), 'second', 'seconds');
+  else if (secPerSec < 3600) v = unit(num(secPerSec / 60), 'minute', 'minutes');
+  else if (secPerSec < 86400) v = unit(num(secPerSec / 3600), 'hour', 'hours');
+  else if (secPerSec < YEAR) v = unit(num(secPerSec / 86400), 'day', 'days');
+  else if (L - LOG_YEAR >= 15) v = `${sci(L - LOG_YEAR)} years`;
+  else v = years(secPerSec / YEAR);
+  return `${v} per second`;
 }
 
 // Returns [label, value]. Far in the future redshift stops being useful, so we give the size of space.
@@ -249,7 +266,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
     chips: $('chips'), hint: $('hint'), fatal: $('fatal'), labels: $('labels'),
     scale: $('scale'), scaleCanvas: $('scale-canvas'),
     rail: $('rail'), railStops: $('rail-stops'),
-    focusBtns: Array.from(document.querySelectorAll('#focus-toggle button')),
+    focusSel: $('focus-select'), beat: $('beat'), rate: $('ro-rate'), rateRow: $('ro-rate-row'),
     rev: $('btn-rev'), play: $('btn-play'), fwd: $('btn-fwd'), speed: $('btn-speed'), now: $('btn-now'), explain: $('btn-explain'),
     sheet: $('sheet'), sheetHead: $('sheet-head'), sheetTitle: $('sheet-title'), sheetBody: $('sheet-body'),
     sheetClose: $('sheet-close'), backdrop: $('sheet-backdrop'),
@@ -366,7 +383,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
 
   function drawRule() {
     const { w, h, dpr } = rule;
-    const key = `${state.logT.toFixed(5)}|${w}|${h}|${dpr}|${bright}|${skyCss}|${fontsReady}`;
+    const key = `${state.logT.toFixed(4)}|${w}|${h}|${dpr}|${bright}|${skyCss}|${fontsReady}`;
     if (key === rule.key) return;
     rule.key = key;
     const ppd = rule.ppd;
@@ -524,19 +541,43 @@ export function createUI({ state, actions, reducedMotion = false }) {
     renderedFocus = state.focus;
     el.railStops.textContent = '';
     stopNodes = [];
-    ZOOM_STOPS[state.focus].forEach((stop, i) => {
+    zoomStops(state.focus).forEach((stop, i) => {
       const b = make('button', 'stop', stop.label);
       b.type = 'button';
-      b.style.top = `calc(${RAIL_PAD}px + (100% - ${2 * RAIL_PAD}px) * ${((SCALE_MAX - stop.s) / SPAN_S).toFixed(4)})`;
       b.addEventListener('click', () => actions.zoomTo(stop.s));
       el.railStops.appendChild(b);
       stopNodes.push({ n: b, stop, i });
     });
-    for (const b of el.focusBtns) b.setAttribute('aria-pressed', String(b.dataset.focus === state.focus));
+    if (el.focusSel.value !== state.focus) el.focusSel.value = state.focus;
     railBox.key = '';
     activeStop = -2;
+    placeStops();
   }
-  for (const b of el.focusBtns) b.addEventListener('click', () => actions.setFocus(b.dataset.focus));
+  // Stop labels sit beside their true position on the rail, nudged apart where they would collide.
+  const STOP_GAP = 17;
+  function placeStops() {
+    const h = Math.max(1, railBox.h - 2 * RAIL_PAD);
+    const ys = stopNodes.map(({ stop }) => RAIL_PAD + ((SCALE_MAX - stop.s) / SPAN_S) * h);
+    for (let pass = 0; pass < 8; pass++) {
+      for (let i = 1; i < ys.length; i++) {
+        const d = ys[i] - ys[i - 1];
+        if (d < STOP_GAP) { const push = (STOP_GAP - d) / 2; ys[i - 1] -= push; ys[i] += push; }
+      }
+      const over = ys[ys.length - 1] - (railBox.h - 6);
+      if (over > 0) for (let i = 0; i < ys.length; i++) ys[i] -= over;
+      if (ys[0] < 6) { const sh = 6 - ys[0]; for (let i = 0; i < ys.length; i++) ys[i] += sh; }
+    }
+    stopNodes.forEach((n, i) => { n.n.style.top = `${ys[i].toFixed(1)}px`; });
+  }
+  {
+    const groups = new Map();
+    for (const f of FOCI) {
+      if (!groups.has(f.group)) { const g = document.createElement('optgroup'); g.label = f.group; groups.set(f.group, g); el.focusSel.appendChild(g); }
+      const o = document.createElement('option'); o.value = f.id; o.textContent = f.label; groups.get(f.group).appendChild(o);
+    }
+    el.focusSel.value = state.focus;
+    el.focusSel.addEventListener('change', () => { actions.setFocus(el.focusSel.value); el.focusSel.blur(); });
+  }
 
   function drawRail() {
     const { w, h, dpr } = railBox;
@@ -674,19 +715,20 @@ export function createUI({ state, actions, reducedMotion = false }) {
     if (e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key === 'Escape') { if (sheetOpen) closeSheet(); return; }
     if (sheetOpen) return;
+    if (e.target && e.target.tagName === 'SELECT') return;
     const onButton = e.target && e.target.tagName === 'BUTTON';
     const big = e.shiftKey ? 10 : 1;
     switch (e.key) {
       case ' ':
         if (onButton) return;
         e.preventDefault(); stopTimeMotion(); actions.setPlaying(!state.playing); break;
-      case 'ArrowLeft': e.preventDefault(); stopTimeMotion(); actions.setTime(state.logT - 0.1 * big); break;
-      case 'ArrowRight': e.preventDefault(); stopTimeMotion(); actions.setTime(state.logT + 0.1 * big); break;
+      case 'ArrowLeft': e.preventDefault(); stopTimeMotion(); actions.stepTime(-0.25 * big); break;
+      case 'ArrowRight': e.preventDefault(); stopTimeMotion(); actions.stepTime(0.25 * big); break;
       case 'ArrowUp': e.preventDefault(); actions.cancelZoomAnim(); actions.zoomBy(-0.25 * (e.shiftKey ? 4 : 1)); break;
       case 'ArrowDown': e.preventDefault(); actions.cancelZoomAnim(); actions.zoomBy(0.25 * (e.shiftKey ? 4 : 1)); break;
       case 'n': case 'N': glideTo(LOGT_NOW); break;
-      case '1': case '2': case '3': case '4': case '5': {
-        const stop = ZOOM_STOPS[state.focus][Number(e.key) - 1];
+      case '1': case '2': case '3': case '4': case '5': case '6': case '7': {
+        const stop = zoomStops(state.focus)[Number(e.key) - 1];
         if (stop) actions.zoomTo(stop.s);
         break;
       }
@@ -699,7 +741,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
     const b = el.sheetBody;
     b.textContent = '';
     if (!era) return;
-    sheetKey = `${era.id}|${sceneId}`;
+    sheetKey = `${era.id}|${sceneId}|${state.focus}`;
     setText(el.sheetTitle, era.name || '');
     if (era.summary) b.appendChild(make('p', 'lead', era.summary));
     b.appendChild(make('p', 'when',
@@ -713,6 +755,23 @@ export function createUI({ state, actions, reducedMotion = false }) {
     if (seeing) {
       b.appendChild(make('h3', null, 'What you are seeing'));
       b.appendChild(make('p', null, seeing));
+    }
+    // In the Solar System view, say something about the body in focus.
+    const body = sceneId === 'solar' ? BODY_BY_ID[state.focus] : null;
+    if (body) {
+      b.appendChild(make('h3', null, body.name));
+      b.appendChild(make('p', null, body.blurb));
+      const table = make('table', 'facts');
+      const tb = make('tbody');
+      const row = (k, v) => { const tr = make('tr'); tr.appendChild(make('th', null, k)); tr.appendChild(make('td', null, v)); tb.appendChild(tr); };
+      row('Mean radius', `${nfInt.format(body.R)} km (${num(body.R / 6371)} × Earth)`);
+      row('Distance from the Sun', `${num(body.a)} AU`);
+      row('Year', body.a < 1.2 ? `${num(365.25 * Math.pow(body.a, 1.5))} days` : `${num(Math.pow(body.a, 1.5))} years`);
+      row('Day (rotation)', `${Math.abs(body.rot) > 48 ? `${num(Math.abs(body.rot) / 24)} days` : `${num(Math.abs(body.rot))} hours`}${body.rot < 0 ? ', backwards' : ''}`);
+      const named = body.moons.map((m) => m.name);
+      row('Known moons', body.moonCount ? `${body.moonCount}${named.length ? ` (shown by name: ${named.join(', ')})` : ''}` : 'none');
+      table.appendChild(tb);
+      b.appendChild(table);
     }
     if (Array.isArray(era.details) && era.details.length) {
       b.appendChild(make('h3', null, 'More detail'));
@@ -841,9 +900,14 @@ export function createUI({ state, actions, reducedMotion = false }) {
       setText(el.tagline, era.tagline || '');
       lastHudH = -1;
     }
-    const timeStr = formatTime(state.logT);
+    const res = (info.resolution || 0) * 0.3;
+    const timeStr = formatTime(state.logT, res);
     setText(el.time, timeStr);
-    const rel = formatRelative(state.logT);
+    const rel = formatRelative(state.logT, res);
+    const beatText = info.beat ? info.beat.label : '';
+    if (el.beat.__raw !== beatText) { setText(el.beat, beatText); el.beat.hidden = !beatText; lastHudH = -1; }
+    const rateText = formatRate(info.rate);
+    if (el.rate.__raw !== rateText) { setText(el.rate, rateText); if (el.rateRow.hidden !== !rateText) { el.rateRow.hidden = !rateText; lastHudH = -1; } }
     if (el.rel.__raw !== rel) { setText(el.rel, rel); el.rel.hidden = !rel; lastHudH = -1; }
     const [zl, zv] = formatRedshift(state.cosmo);
     setText(el.zLabel, zl);
@@ -880,7 +944,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
 
     drawLabels(Array.isArray(info.labels) ? info.labels : []);
 
-    if (sheetOpen && era && `${era.id}|${sceneId}` !== sheetKey) {
+    if (sheetOpen && era && `${era.id}|${sceneId}|${state.focus}` !== sheetKey) {
       const st = el.sheetBody.scrollTop;
       const sameEra = sheetKey.split('|')[0] === era.id;
       buildSheet();
@@ -942,6 +1006,7 @@ export function createUI({ state, actions, reducedMotion = false }) {
   function sizeRail() {
     Object.assign(railBox, sizeCanvas(el.rail));
     railBox.key = '';
+    placeStops();
   }
   function layout() {
     Object.assign(rule, sizeCanvas(el.scaleCanvas));

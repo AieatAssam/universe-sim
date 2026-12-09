@@ -156,6 +156,22 @@ export class Cosmology {
       invHprev = invH;
       lnaArr[i] = la; lntArr[i] = Math.log(t);
     }
+    // Cumulative comoving distance light travels, chi(ln a) = c * integral of dln a / (a H), in metres.
+    // Starts with the radiation-era value c * 2t / a at the end of inflation (the hot-big-bang particle
+    // horizon; whatever inflation added before that is not counted, as is conventional).
+    const chiArr = new Float64Array(n);
+    chiArr[0] = C_LIGHT * 2 * T_INFLATION_END * Math.exp(-lna0);
+    {
+      let fPrev = Math.exp(-lna0) / this._Hlna(lna0);
+      for (let i = 1; i < n; i++) {
+        const la = lna0 + i * h;
+        const fMid = Math.exp(-(la - 0.5 * h)) / this._Hlna(la - 0.5 * h);
+        const f = Math.exp(-la) / this._Hlna(la);
+        chiArr[i] = chiArr[i - 1] + C_LIGHT * (h / 6) * (fPrev + 4 * fMid + f);
+        fPrev = f;
+      }
+    }
+    this._chi = chiArr;
     this._lna = lnaArr; this._lnt = lntArr; this._n = n; this._h = h;
     this.lnaInflEnd = lna0;
     this.tTableEnd = t;
@@ -225,6 +241,35 @@ export class Cosmology {
 
   hubbleRadius(t) { return C_LIGHT / this.H(t); }
 
+  // ---------- comoving distances and horizons (metres, comoving: multiply by a for proper) ----------
+  _chiLna(lna) {
+    const x = (lna - this._lna[0]) / this._h;
+    if (x <= 0) return this._chi[0] * Math.exp(Math.max(-700, lna - this._lna[0])); // chi ~ a in the radiation era
+    if (x >= this._n - 1) return this._chi[this._n - 1];
+    const i = Math.floor(x), f = x - i;
+    return this._chi[i] + f * (this._chi[i + 1] - this._chi[i]);
+  }
+  // Comoving distance light can still cover after the table ends (a > e^12): c / (a H (1 - n)), finite for n < 1.
+  _chiTail(lna, H) {
+    if (this.nFut >= 1) return Infinity;
+    return C_LIGHT * Math.exp(-Math.min(lna, 700)) / (H * (1 - this.nFut));
+  }
+  // Comoving distance today to a source seen at redshift z (line of sight, flat space).
+  comovingDistance(z) { return this._chiLna(0) - this._chiLna(-Math.log1p(Math.max(z, 0))); }
+  // Particle horizon: comoving radius of the region light has had time to reach us from by time t.
+  particleHorizon(t) {
+    const lna = this._lnA(t);
+    if (t <= this.tTableEnd) return this._chiLna(lna);
+    return this._chi[this._n - 1] + this._chiTail(this.lnaTableEnd, this.HTableEnd) - this._chiTail(lna, this.H(t));
+  }
+  // Cosmic event horizon: comoving distance beyond which light emitted at time t never reaches us.
+  eventHorizon(t) {
+    if (t > this.tTableEnd) return this._chiTail(this._lnA(t), this.H(t));
+    return this._chi[this._n - 1] - this._chiLna(this._lnA(t)) + this._chiTail(this.lnaTableEnd, this.HTableEnd);
+  }
+  // Comoving Hubble radius c / (a H).
+  comovingHubbleRadius(t) { return C_LIGHT * Math.exp(-Math.min(this._lnA(t), 700)) / this.H(t); }
+
   age() { return this.t0; }
 
   // ---------- linear growth factor ----------
@@ -293,6 +338,8 @@ export class Cosmology {
       Tcmb: this.Tcmb(t),
       growth: this.growth(t),
       hubbleRadius: this.hubbleRadius(t),
+      particleHorizon: this.particleHorizon(t),   // comoving, m
+      eventHorizon: this.eventHorizon(t),         // comoving, m
       dominant: this.dominant(t),
     };
   }

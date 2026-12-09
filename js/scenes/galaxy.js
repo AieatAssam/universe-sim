@@ -21,7 +21,7 @@ import {
   KPC, YEAR, GYR, T_RECOMB, T_FIRST_STARS, T_MW_DISK, T_SF_PEAK, T_NOW, T_SUN_FORM, T_MW_M31_MERGER,
   T_LAST_STARS_FORM, T_STELLIFEROUS_END, T_SUN_BLACK_DWARF, T_GALAXY_EVAPORATED, SGRA_MASS_MSUN, rampLog,
 } from '../timeline.js';
-import { makeRng, makePlasmaGlow, updatePlasmaGlow } from './cosmicweb.js';
+import { makeRng } from './cosmicweb.js';
 
 const R_SUN = 8.2;                       // kpc
 const SUN_ORBIT_S = 120;                 // decorative: real seconds per solar orbit
@@ -591,8 +591,6 @@ export default class GalaxyScene {
     this._labels = [];
     this._ev = { t: NaN };
 
-    this.plasma = makePlasmaGlow(THREE);
-    this.scene.add(this.plasma);
   }
 
   _makeMaterial(own) {
@@ -706,7 +704,8 @@ export default class GalaxyScene {
     u.uTau.value = tau;
 
     // Epochs (pure functions of t).
-    const plasmaA = updatePlasmaGlow(this.plasma, state, op, bufW, bufH);
+    // The opaque early universe is drawn by the epochs overlay; nothing here exists before the fog clears.
+    const plasmaA = 1 - rampLog(t, T_RECOMB * 0.8, T_RECOMB * 1.2);
     const ev = this._evo(t);
     u.uGas.value = rampLog(t, T_RECOMB * 0.9, T_RECOMB * 2);
     u.uPuffScale.value = 1 + 1.6 * (1 - rampLog(t, T_RECOMB, T_FIRST_STARS));
@@ -720,7 +719,7 @@ export default class GalaxyScene {
     u.uRedden.value = ev.redden;
     u.uRemnant.value = ev.remnant;
     u.uEvap.value = ev.evap;
-    const plasmaK = 1 - 0.9 * Math.min(1, plasmaA / Math.max(op, 1e-6));
+    const plasmaK = 1 - plasmaA;
     u.uOpacity.value = op * plasmaK;
     if (cam) this._updateSprites(cam, op * plasmaK, pr, u.uPxScale.value, ev);
 
@@ -848,14 +847,14 @@ export default class GalaxyScene {
   }
 
   focusOffset(state) {
-    if (!state || state.focus !== 'sun') return this._focus.set(0, 0, 0);
+    if (!state || state.focus === 'sgra') return this._focus.set(0, 0, 0);
     const k = smooth(21.3, 20.3, state.logScale);
     this._sunPos(this._tau(state), this._sun);
     return this._focus.set(this._sun[0] * k, this._sun[1] * k, this._sun[2] * k);
   }
 
   dispose() {
-    for (const o of [this.mw, this.m31, this.sunMarker, this.bhMarker, this.sprites, this.plasma]) {
+    for (const o of [this.mw, this.m31, this.sunMarker, this.bhMarker, this.sprites]) {
       o.geometry.dispose();
       o.material.dispose();
     }

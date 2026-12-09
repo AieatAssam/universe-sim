@@ -1,23 +1,49 @@
 // Solar System scene. Scene unit = 1 AU, origin = the Sun.
-// Everything time-dependent is a pure function of state.t, except decorative motion
-// (orbital phase, spin, granulation), which accumulates from real time.
-// Floats stay in AU (max ~1e7 AU at the widest zoom), so single precision is ample.
+//
+// What is real: planet orbits (J2000 mean elements), sizes, flattening, pole directions and rotation senses;
+// moon orbits, sizes and period ratios; ring radii; surface maps from spacecraft mosaics (see vendor/textures).
+// Bodies are drawn at true size, with a minimum size of a few pixels so they never vanish, and a label.
+//
+// What is reconstructed: everything that changes with cosmic time. The Sun follows Schroeder & Smith (2008):
+// main sequence brightening, red giant branch to 256 Rsun, helium flash, horizontal branch, AGB with thermal
+// pulses, planetary nebula, white dwarf. Earth's face follows the geological record in broad strokes (magma
+// ocean, Moon-forming impact, water world, snowball episodes, today) and models of its future (oceans lost in
+// ~1 to 1.5 Gyr, then scorched and swallowed). Continents are today's map, increasingly warped away from now
+// because the real layouts are unknown or not modelled.
+//
+// Decorative motion (orbital phase, spin, convection) runs on a local clock that never follows the cosmic
+// time readout: by default one Earth year takes 8 s; zooming in on a planet slows it so moons take ~20 s per
+// orbit at the edge of the view. Period ratios are true; spins are capped so nothing strobes.
+//
+// Precision: all positions are composed in double precision in JS and shaders work in view space
+// (modelViewMatrix), so a 10 km moon 30 AU from the origin does not jitter.
 import * as THREE_MOD from '../../vendor/three.module.min.js';
 import {
   AU, YEAR, GYR, LY,
-  T_FIRST_STARS, T_REION_END, T_SUN_FORM, T_NOW,
-  T_SUN_LEAVES_MS, T_SUN_RGB_TIP, T_SUN_WHITE_DWARF, T_SUN_BLACK_DWARF,
+  T_FIRST_STARS, T_REION_END, T_SUN_FORM, T_MOON_IMPACT, T_NOW,
+  T_SUN_LEAVES_MS, T_SUN_RGB_TIP, T_SUN_HB_START, T_SUN_HB_END, T_SUN_AGB_TIP, T_SUN_PN_END,
+  T_SUN_WHITE_DWARF, T_SUN_BLACK_DWARF,
   T_PLANETS_DETACHED, T_PROTON_DECAY_START, T_PROTON_DECAY_END,
   T_LAST_STARS_FORM, T_STELLIFEROUS_END, rampLog,
 } from '../timeline.js';
+import { BODIES } from '../bodies.js';
 
 const MYR = 1e6 * YEAR;
 const DEG = Math.PI / 180;
+const TAU = Math.PI * 2;
 const RSUN_AU = 6.957e8 / AU;           // solar radius in AU
 const KM_AU = 1e3 / AU;
 const R_WD = 0.0092;                    // white dwarf radius in Rsun (about one Earth radius)
-const EARTH_ORBIT_SECONDS = 8;          // decorative: one Earth year per 8 s of real time
+const EARTH_ORBIT_SECONDS = 8;          // default decorative clock: one Earth year per 8 s of real time
 const OBLIQUITY = 23.4393 * DEG;
+const TEX_URL = (name) => new URL(`../../vendor/textures/${name}`, import.meta.url).href;
+
+// GM in km^3/s^2 (JPL), for the local clock and the irregular-moon swarms.
+const GM_SUN = 1.32712440018e11;
+const GM = {
+  mercury: 22032, venus: 324859, earth: 398600, mars: 42828, ceres: 62.6, jupiter: 1.26687e8,
+  saturn: 3.7931e7, uranus: 5.794e6, neptune: 6.8365e6, pluto: 975,
+};
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (a, b, x) => { const c = clamp01((x - a) / (b - a)); return c * c * (3 - 2 * c); };
@@ -98,16 +124,31 @@ float fbm3(vec3 p) {
 }
 `;
 
+// All sphere shaders work in view space: vPv = position relative to the camera, vNv = view-space normal.
 const SPHERE_VERT = /* glsl */`
-varying vec3 vN;
-varying vec3 vW;
+varying vec3 vNv;
+varying vec3 vPv;
 varying vec3 vL;
+varying vec2 vUv;
+uniform float uLumpy;
+uniform float uSeed;
+${GLSL_NOISE}
 void main() {
   vL = position;
-  vN = normalize(mat3(modelMatrix) * normal);
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  vUv = uv;
+  vec3 p = position;
+  vec3 n = normal;
+#ifdef LUMPY
+  // Small irregular moons: a potato, not a ball.
+  vec3 q = position * 1.3 + vec3(uSeed, uSeed * 1.7, -uSeed);
+  float d = fbm3(q) + 0.5 * vnoise3(q * 3.1);
+  p *= 1.0 + uLumpy * (d - 0.75) * 1.6;
+  p *= vec3(1.0, 0.82, 0.9);
+#endif
+  vNv = normalize(normalMatrix * n);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vPv = mv.xyz;
+  gl_Position = projectionMatrix * mv;
 }
 `;
 
@@ -120,14 +161,15 @@ uniform float uTime;
 uniform float uOpacity;
 uniform float uAlpha;
 uniform float uInside;
-varying vec3 vN;
-varying vec3 vW;
+uniform float uPulse;
+varying vec3 vNv;
+varying vec3 vPv;
 varying vec3 vL;
 ${GLSL_NOISE}
 void main() {
   if (!gl_FrontFacing && uInside < 0.5) discard;
-  vec3 N = normalize(vN);
-  vec3 V = normalize(cameraPosition - vW);
+  vec3 N = normalize(vNv);
+  vec3 V = normalize(-vPv);
   float mu = clamp(abs(dot(N, V)), 0.0, 1.0);
   vec3 p = normalize(vL);
   float g = fbm3(p * uGran * 0.35 + vec3(0.0, uTime * 0.02, uTime * 0.015));      // supergranulation
@@ -137,11 +179,13 @@ void main() {
   float band = smoothstep(0.08, 0.18, abs(p.y)) * (1.0 - smoothstep(0.45, 0.6, abs(p.y)));
   float sn = vnoise3(p * 9.0 + vec3(3.0, 0.0, uTime * 0.002));
   float spots = 1.0 - band * (0.25 * smoothstep(0.8, 0.85, sn) + 0.4 * smoothstep(0.86, 0.9, sn));
-  float om0 = 1.0 - mu;
-  cells += 0.35 * om0 * smoothstep(0.55, 0.75, g);                                 // faculae near the limb
   float om = 1.0 - mu;
+  cells += 0.35 * om * smoothstep(0.55, 0.75, g);                                  // faculae near the limb
+  // Red giants have a handful of enormous convection cells with strong contrast.
+  float giant = 1.0 - smoothstep(6.0, 30.0, uGran);
+  cells = mix(cells, 0.55 + 0.9 * smoothstep(0.3, 0.75, g), 0.7 * giant);
   float limb = 1.0 - 0.47 * om - 0.23 * om * om;
-  vec3 col = uSunCol * limb * cells * spots * uBright * 1.25;
+  vec3 col = uSunCol * limb * cells * spots * uBright * 1.25 * (1.0 + uPulse);
   col *= mix(vec3(1.0, 0.5, 0.22), vec3(1.0, 0.93, 0.8), sqrt(mu));
   if (!gl_FrontFacing) col = uSunCol * uBright * (0.45 + 0.35 * g);
   vec3 dark = vec3(0.16, 0.18, 0.22) * pow(om, 2.5) + vec3(0.012);
@@ -150,82 +194,222 @@ void main() {
 }
 `;
 
-const PLANET_FRAG = /* glsl */`
+// One shader for every solid body. Lighting is done in linear light and encoded at the end.
+// Defines: EARTH (clouds, night lights, oceans, deep-time changes), GAS (soft terminator), BUMP (relief from
+// the albedo map, for airless worlds), HAZE (Titan), MARS (possible early ocean), RINGSHADOW, LUMPY.
+const BODY_FRAG = /* glsl */`
+uniform mat3 normalMatrix;
+uniform sampler2D uMap;
+uniform float uHasMap;
+uniform vec3 uBaseCol;
+uniform vec3 uSunPosV;
 uniform vec3 uLightCol;
 uniform float uAmbient;
 uniform float uFlat;
 uniform float uTime;
 uniform float uOpacity;
 uniform float uAlpha;
-varying vec3 vN;
-varying vec3 vW;
-varying vec3 vL;
-${GLSL_NOISE}
-void main() {
-  vec3 N = normalize(vN);
-  vec3 L = normalize(-vW);
-  vec3 V = normalize(cameraPosition - vW);
-  vec3 p = normalize(vL);
-  float ndl = dot(N, L);
-  vec3 base = vec3(0.5);
-  float atm = 0.0;
-  vec3 atmCol = vec3(0.0);
-#if KIND == 0
-  float n = fbm3(p * 7.0);
-  float cr = smoothstep(0.62, 0.7, vnoise3(p * 18.0));
-  base = vec3(0.55, 0.52, 0.5) * (0.6 + 0.6 * n) * (1.0 - 0.3 * cr);
-#elif KIND == 1
-  float n = fbm3(p * vec3(2.0, 5.0, 2.0) + vec3(uTime * 0.02, 0.0, 0.0));
-  base = vec3(0.93, 0.82, 0.6) * (0.78 + 0.3 * n);
-  atm = 0.7; atmCol = vec3(1.0, 0.9, 0.7);
-#elif KIND == 2
-  float c = fbm3(p * 2.6);
-  float land = smoothstep(0.53, 0.56, c);
-  vec3 ocean = vec3(0.02, 0.1, 0.32);
-  vec3 ground = mix(vec3(0.1, 0.3, 0.09), vec3(0.5, 0.42, 0.25), smoothstep(0.58, 0.72, c));
-  base = mix(ocean, ground, land);
-  float ice = smoothstep(0.8, 0.88, abs(p.y) + 0.06 * c);
-  base = mix(base, vec3(0.92), ice);
-  float cl = smoothstep(0.55, 0.78, fbm3(p * 4.0 + vec3(uTime * 0.03, 0.0, 0.0)));
-  base = mix(base, vec3(1.0), cl * 0.85);
-  atm = 1.1; atmCol = vec3(0.3, 0.55, 1.0);
-#elif KIND == 3
-  float n = fbm3(p * 3.5);
-  base = mix(vec3(0.78, 0.36, 0.15), vec3(0.42, 0.19, 0.1), smoothstep(0.45, 0.66, n));
-  base = mix(base, vec3(0.95, 0.92, 0.9), smoothstep(0.88, 0.93, abs(p.y)));
-  atm = 0.3; atmCol = vec3(1.0, 0.6, 0.4);
-#elif KIND == 4
-  float w = fbm3(p * vec3(2.0, 9.0, 2.0) + vec3(uTime * 0.01, 0.0, 0.0));
-  float bands = sin(p.y * 19.0 + w * 2.6);
-  base = mix(vec3(0.88, 0.8, 0.68), vec3(0.62, 0.43, 0.3), smoothstep(-0.3, 0.6, bands));
-  vec3 sc = normalize(vec3(0.78, -0.36, 0.5));
-  float sd = length((p - sc) * vec3(0.75, 1.6, 0.75));
-  base = mix(base, vec3(0.78, 0.32, 0.2), 1.0 - smoothstep(0.07, 0.12, sd));
-  atm = 0.35; atmCol = vec3(1.0, 0.9, 0.8);
-#elif KIND == 5
-  float w = fbm3(p * vec3(2.0, 7.0, 2.0));
-  float bands = sin(p.y * 15.0 + w * 1.8);
-  base = mix(vec3(0.93, 0.86, 0.66), vec3(0.78, 0.66, 0.45), smoothstep(-0.2, 0.8, bands));
-  atm = 0.3; atmCol = vec3(1.0, 0.95, 0.8);
-#elif KIND == 6
-  float w = fbm3(p * vec3(2.0, 6.0, 2.0));
-  base = vec3(0.62, 0.86, 0.9) * (0.92 + 0.12 * sin(p.y * 10.0 + w));
-  atm = 0.6; atmCol = vec3(0.6, 0.9, 1.0);
-#else
-  float w = fbm3(p * vec3(2.0, 8.0, 2.0) + vec3(uTime * 0.015, 0.0, 0.0));
-  base = vec3(0.24, 0.4, 0.88) * (0.85 + 0.22 * sin(p.y * 13.0 + w * 2.0));
-  vec3 sc = normalize(vec3(-0.6, -0.3, 0.74));
-  base *= 1.0 - 0.45 * (1.0 - smoothstep(0.06, 0.11, length((p - sc) * vec3(0.8, 1.5, 0.8))));
-  atm = 0.6; atmCol = vec3(0.4, 0.6, 1.0);
+uniform float uMolten;
+uniform float uDetail;
+uniform vec3 uAtmCol;
+uniform float uAtm;
+uniform float uSeed;
+#ifdef EARTH
+uniform sampler2D uNight;
+uniform sampler2D uClouds;
+uniform sampler2D uSpec;
+uniform float uHasExtra;
+uniform float uIce;
+uniform float uLife;
+uniform float uOcean;
+uniform float uCloud;
+uniform float uWarp;
+uniform float uLand;
+uniform float uCity;
+uniform float uHazeAmt;
 #endif
-  float diff = max(ndl, 0.0);
-  float term = smoothstep(-0.15, 0.3, ndl);
-  vec3 col = base * (uLightCol * diff + vec3(uAmbient));
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  col += atmCol * atm * rim * term * uLightCol * 0.8;
-  // A few pixels across: show the planet's colour flatly (a half-lit dot would read as a black hole).
-  col = mix(col, base * (uLightCol * 0.75 + vec3(0.12)), uFlat);
-  gl_FragColor = vec4(min(col, vec3(1.0)), uOpacity * uAlpha);
+#ifdef HAZE
+uniform vec3 uHaze;
+#endif
+#ifdef MARS
+uniform float uWater;
+#endif
+#ifdef RINGSHADOW
+uniform sampler2D uRingMap;
+uniform vec3 uSunDirL;
+uniform vec2 uRingR;
+uniform float uRingA;
+uniform float uFlatten;
+#endif
+varying vec3 vNv;
+varying vec3 vPv;
+varying vec3 vL;
+varying vec2 vUv;
+${GLSL_NOISE}
+float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+void main() {
+  vec3 nO = normalize(vL);
+  vec2 uv = vUv;
+  vec3 L = normalize(uSunPosV - vPv);
+  vec3 V = normalize(-vPv);
+  vec3 emissive = vec3(0.0);
+  float spec = 0.0;
+  float n1 = fbm3(nO * 6.0 + uSeed);
+
+#ifdef EARTH
+  // Away from the present the continents are not today's: warp the map so it does not pretend to be.
+  vec2 wv = vec2(vnoise3(nO * 1.3 + 7.0), vnoise3(nO * 1.3 - 3.0)) - 0.5;
+  uv += uWarp * wv * vec2(0.22, 0.12) * (1.0 - smoothstep(0.7, 0.98, abs(nO.y)));
+#endif
+
+  vec3 albedo;
+  if (uHasMap > 0.5) albedo = texture2D(uMap, uv).rgb;
+  else albedo = uBaseCol * (0.7 + 0.6 * n1);
+  albedo = pow(albedo, vec3(2.2));
+
+  vec3 nB = nO;
+#ifdef BUMP
+  if (uHasMap > 0.5) {
+    float e = 1.0 / 1024.0;
+    float h0 = lum(texture2D(uMap, uv).rgb);
+    float hx = lum(texture2D(uMap, uv + vec2(e, 0.0)).rgb);
+    float hy = lum(texture2D(uMap, uv + vec2(0.0, e)).rgb);
+    vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), nO) + vec3(1e-5, 0.0, 0.0));
+    vec3 B = cross(nO, T);
+    nB = normalize(nO - BUMP * ((hx - h0) * T + (hy - h0) * B) / e);
+  }
+#endif
+  // Fine procedural grain so a close-up never looks like a stretched photograph.
+  float grain = vnoise3(nO * 240.0 + uSeed) * 0.5 + vnoise3(nO * 900.0) * 0.5;
+  albedo *= 1.0 + uDetail * (grain - 0.5);
+
+#ifdef HAZE
+  albedo = mix(albedo * uHaze * 2.2, uHaze * (0.85 + 0.25 * fbm3(nO * vec3(1.5, 6.0, 1.5))), 0.78);
+#endif
+#ifdef MARS
+  // A possible northern ocean on early Mars (hypothesis; shorelines are debated).
+  float wm = smoothstep(0.12, 0.3, nO.y + 0.35 * (fbm3(nO * 2.1 + 4.0) - 0.5)) * uWater;
+  albedo = mix(albedo, vec3(0.015, 0.05, 0.13), wm);
+  spec = wm;
+#endif
+
+  float cloud = 0.0;
+#ifdef EARTH
+  float sea = uHasExtra > 0.5 ? texture2D(uSpec, uv).r : step(0.5, fbm3(nO * 2.0));
+  // Early Earth had far less continental crust above water.
+  float drown = smoothstep(uLand - 0.1, uLand + 0.1, fbm3(nO * 3.1 + 11.0) * 0.999);
+  sea = max(sea, drown);
+  vec3 barren = vec3(0.30, 0.22, 0.15) * (0.6 + 1.2 * lum(albedo) + 0.3 * n1);
+  vec3 land = mix(barren, albedo, uLife);
+  vec3 water = mix(vec3(0.004, 0.02, 0.07), albedo, 0.55 * (1.0 - drown));
+  vec3 basin = vec3(0.30, 0.25, 0.19) * (0.55 + 0.7 * n1);          // dried sea floor and salt
+  basin = mix(basin, vec3(0.62, 0.6, 0.55), smoothstep(0.55, 0.7, fbm3(nO * 9.0)) * 0.5);
+  albedo = mix(land, mix(basin, water, uOcean), sea);
+  spec = sea * uOcean;
+  // Ice: the map already has today's caps; uIce pushes the ice line to the equator (snowball states).
+  float iceLine = 1.02 - 1.15 * uIce;
+  float ice = smoothstep(iceLine - 0.08, iceLine + 0.06, abs(nO.y) + 0.12 * (n1 - 0.5)) * step(0.001, uIce);
+  albedo = mix(albedo, vec3(0.82, 0.86, 0.9) * (0.85 + 0.25 * grain), ice);
+  spec *= 1.0 - ice;
+  if (uHasExtra > 0.5) {
+    vec2 cuv = vUv + vec2(uTime * 0.0012, 0.0);
+    cloud = texture2D(uClouds, cuv).r;
+    cloud = clamp(cloud * uCloud + max(uCloud - 1.0, 0.0) * fbm3(nO * 4.0 + uTime * 0.01), 0.0, 1.0);
+  } else {
+    cloud = smoothstep(0.5, 0.8, fbm3(nO * 4.0)) * min(uCloud, 1.0);
+  }
+  cloud *= 1.0 - uMolten;
+  albedo = mix(albedo, vec3(0.92), cloud * 0.92);
+  albedo = mix(albedo, vec3(0.62, 0.36, 0.14), uHazeAmt * 0.6);        // organic or dust haze
+  spec *= (1.0 - cloud) * (1.0 - uHazeAmt);
+#endif
+
+  // Magma ocean / scorched surface: dark crust, glowing cracks.
+  if (uMolten > 0.001) {
+    float c1 = fbm3(nO * 5.0 + vec3(0.0, uTime * 0.01, uSeed));
+    float c2 = vnoise3(nO * 17.0 - vec3(uTime * 0.02, 0.0, 0.0));
+    float crack = pow(1.0 - abs(2.0 * c1 - 1.0), 6.0) + 0.35 * pow(c2, 4.0);
+    vec3 lava = vec3(1.0, 0.33, 0.06) * (0.15 + 2.2 * crack) + vec3(0.9, 0.7, 0.3) * pow(crack, 3.0);
+    albedo = mix(albedo, vec3(0.012, 0.01, 0.01), uMolten);
+    emissive += lava * uMolten;
+    spec *= 1.0 - uMolten;
+  }
+
+  vec3 N = normalize(normalMatrix * nB);
+  vec3 Ng = normalize(vNv);
+  float ndl = dot(N, L);
+  float geo = dot(Ng, L);
+  float ndv = max(dot(Ng, V), 0.0);
+  float diff;
+#ifdef GAS
+  diff = pow(max(geo, 0.0), 0.75) * (0.55 + 0.45 * pow(ndv, 0.5));
+#else
+  // Lambert mixed with Lommel-Seeliger: airless regolith looks flatter and brighter at the limb.
+  float lam = max(ndl, 0.0);
+  float ls = 2.0 * lam / max(lam + ndv, 1e-3);
+  diff = mix(lam, ls, 0.35 * (1.0 - uAtm)) * smoothstep(-0.06, 0.08, geo);
+#endif
+
+  float shadow = 1.0;
+#ifdef RINGSHADOW
+  // Shadow of the rings on the globe: follow the sunward ray to the ring plane (units of equatorial radii).
+  vec3 P = vec3(nO.x, nO.y * (1.0 - uFlatten), nO.z);
+  float s = -P.y / (abs(uSunDirL.y) < 1e-4 ? 1e-4 : uSunDirL.y);
+  if (s > 0.0) {
+    vec3 hit = P + s * uSunDirL;
+    float rr = (length(hit.xz) - uRingR.x) / (uRingR.y - uRingR.x);
+    if (rr > 0.0 && rr < 1.0) shadow = 1.0 - 0.85 * uRingA * texture2D(uRingMap, vec2(rr, 0.5)).a;
+  }
+#endif
+
+  vec3 col = albedo * (uLightCol * diff * shadow * 1.25 + vec3(uAmbient));
+  // Sun glint on open water.
+  vec3 H = normalize(L + V);
+  col += uLightCol * spec * (0.55 * pow(max(dot(N, H), 0.0), 220.0) + 0.035 * pow(max(dot(N, H), 0.0), 18.0)) * smoothstep(0.0, 0.1, geo);
+  // Atmosphere seen against the disc: brightening towards the sunlit limb.
+  float day = smoothstep(-0.2, 0.35, geo);
+  col += uAtmCol * uAtmCol * uAtm * pow(1.0 - ndv, 3.2) * day * uLightCol * 0.55;
+#ifdef EARTH
+  if (uHasExtra > 0.5) {
+    vec3 lights = pow(texture2D(uNight, uv).rgb, vec3(2.2));
+    emissive += lights * vec3(1.0, 0.82, 0.55) * 2.6 * uCity * (1.0 - smoothstep(-0.12, 0.1, geo)) * (1.0 - 0.8 * cloud);
+  }
+#endif
+  col += emissive;
+  col = pow(min(col, vec3(1.0)), vec3(1.0 / 2.2));
+  // A few pixels across: show the body's colour flatly (a half-lit dot would read as a hole).
+  vec3 flatCol = pow(albedo, vec3(1.0 / 2.2)) * (min(uLightCol, vec3(1.0)) * 0.8 + vec3(0.12)) + pow(min(emissive, vec3(1.0)), vec3(0.45));
+  col = mix(col, min(flatCol, vec3(1.0)), uFlat);
+  gl_FragColor = vec4(col, uOpacity * uAlpha);
+}
+`;
+
+// Thin atmosphere shell seen at the limb. b = impact parameter of the line of sight in planet radii.
+const ATMO_FRAG = /* glsl */`
+uniform vec3 uSunPosV;
+uniform vec3 uLightCol;
+uniform vec3 uAtmCol;
+uniform float uAtm;
+uniform float uShell;
+uniform float uH;
+uniform float uOpacity;
+uniform float uAlpha;
+varying vec3 vNv;
+varying vec3 vPv;
+void main() {
+  vec3 N = normalize(vNv);
+  vec3 V = normalize(-vPv);
+  vec3 L = normalize(uSunPosV - vPv);
+  float ndv = clamp(dot(N, V), 0.0, 1.0);
+  float b = uShell * sqrt(1.0 - ndv * ndv);
+  float I = b > 1.0 ? exp(-(b - 1.0) / uH) : 0.55 * exp(-(1.0 - b) / (uH * 2.2));
+  I *= 1.0 - smoothstep(0.75, 1.0, (b - 1.0) / (uShell - 1.0));     // no hard edge at the shell
+  float lit = smoothstep(-0.32, 0.22, dot(N, L));
+  // Forward scattering: the ring of light around a backlit planet.
+  float fwd = pow(max(dot(-V, L), 0.0), 6.0);
+  vec3 col = uAtmCol * (I * lit * (1.0 + 2.5 * fwd)) * uAtm * min(uLightCol, vec3(1.4));
+  col = mix(col, col * vec3(1.0, 0.55, 0.3), (1.0 - smoothstep(-0.25, 0.25, dot(N, L))) * 0.8);  // sunset red at the terminator
+  gl_FragColor = vec4(col * uOpacity * uAlpha, 1.0);
 }
 `;
 
@@ -236,23 +420,78 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
+// Rings in the planet's equatorial plane; vP in equatorial radii. Shadow of the globe, lit and unlit faces.
 const RING_FRAG = /* glsl */`
+uniform sampler2D uRingMap;
+uniform float uHasMap;
 uniform vec3 uLightCol;
+uniform vec3 uSunDirL;
+uniform vec3 uCamL;
+uniform vec2 uRingR;
+uniform vec3 uCol;
+uniform float uTau;
+uniform float uFlatten;
+uniform float uHot;
 uniform float uOpacity;
 uniform float uAlpha;
 varying vec3 vP;
 ${GLSL_NOISE}
 void main() {
   float r = length(vP.xz);
-  float n = vnoise3(vec3(r * 40.0, 0.0, 0.0));
-  float n2 = vnoise3(vec3(r * 150.0, 3.0, 0.0));
-  float dens = 0.45 + 0.35 * n + 0.2 * n2;
-  dens *= mix(0.25, 1.0, smoothstep(1.50, 1.54, r));             // faint C ring inside B ring
-  dens *= 1.0 - 0.9 * smoothstep(1.94, 1.96, r) * (1.0 - smoothstep(2.02, 2.04, r)); // Cassini division
-  dens *= 1.0 - 0.6 * smoothstep(2.21, 2.215, r) * (1.0 - smoothstep(2.22, 2.225, r)); // Encke gap
-  dens *= smoothstep(1.24, 1.27, r) * (1.0 - smoothstep(2.24, 2.27, r));
-  vec3 col = mix(vec3(0.75, 0.66, 0.5), vec3(0.95, 0.9, 0.78), n) * (uLightCol * 0.9 + vec3(0.02));
-  gl_FragColor = vec4(min(col, vec3(1.0)), dens * uOpacity * uAlpha);
+  float u = (r - uRingR.x) / (uRingR.y - uRingR.x);
+  if (u < 0.0 || u > 1.0) discard;
+  vec3 col;
+  float tau;
+  if (uHasMap > 0.5) {
+    vec4 t = texture2D(uRingMap, vec2(u, 0.5));
+    col = pow(t.rgb, vec3(2.2)) * 1.25;
+    tau = t.a;
+  } else {
+    float n = vnoise3(vec3(r * 60.0, 1.0, 0.0));
+    col = uCol * uCol;
+    tau = uTau * (0.5 + n) * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.92, 1.0, u));
+  }
+  // Fine ringlets below the resolution of the map.
+  tau *= 0.9 + 0.2 * vnoise3(vec3(r * 900.0, 0.0, 0.0));
+  // Globe's shadow: does the ray towards the Sun hit the (flattened) planet?
+  vec3 Q = vec3(vP.x, 0.0, vP.z);
+  vec3 d = normalize(vec3(uSunDirL.x, uSunDirL.y / (1.0 - uFlatten), uSunDirL.z));
+  float bq = dot(Q, d);
+  float c2 = dot(Q, Q) - bq * bq;
+  float shadow = bq < 0.0 ? 1.0 : smoothstep(0.985, 1.015, sqrt(c2));
+  // Lit face scatters back; from the unlit face only thin regions glow with transmitted light.
+  float same = step(0.0, uSunDirL.y * uCamL.y);
+  float bright = mix(0.55 * tau * (1.0 - tau) * 2.2 + 0.03, 0.55 + 0.45 * tau, same);
+  float elev = abs(uSunDirL.y);
+  vec3 lit = col * uLightCol * bright * shadow * (0.55 + 0.9 * elev) * 1.3;
+  lit += vec3(1.0, 0.4, 0.08) * uHot * (0.4 + 1.2 * vnoise3(vec3(vP.x * 5.0, 0.0, vP.z * 5.0)));
+  lit = pow(min(lit, vec3(1.0)), vec3(1.0 / 2.2));
+  float a = mix(tau, max(tau, 0.25 * tau + 0.02), 1.0 - same);
+  gl_FragColor = vec4(lit, a * uOpacity * uAlpha);
+}
+`;
+
+// The Milky Way as seen from the Solar System: an all-sky panorama in galactic coordinates.
+const DOME_VERT = /* glsl */`
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * (mat3(modelMatrix) * position), 0.0);
+  clip.z = clip.w * 0.99999;
+  gl_Position = clip;
+}
+`;
+const DOME_FRAG = /* glsl */`
+uniform sampler2D uMap;
+uniform float uAlpha;
+uniform float uOpacity;
+uniform float uRedden;
+varying vec2 vUv;
+void main() {
+  vec3 c = texture2D(uMap, vec2(1.0 - vUv.x, vUv.y)).rgb;
+  c = max(c - vec3(0.012), vec3(0.0)) * 1.9;
+  c = mix(c, vec3(dot(c, vec3(0.4))) * vec3(1.0, 0.45, 0.25), uRedden);
+  gl_FragColor = vec4(c * uAlpha * uOpacity, 1.0);
 }
 `;
 
@@ -308,16 +547,28 @@ uniform float uOpacity;
 uniform float uTime;
 varying vec2 vQ;
 ${GLSL_NOISE}
+// Planetary nebula: a hot thin bubble ([O III], teal) inside a bright filamentary shell whose outer rim
+// glows red (H-alpha, [N II]), with the faint older AGB wind beyond. Slightly elliptical, as most are.
 void main() {
-  float r = length(vQ);
+  vec2 q = vQ * vec2(1.0, 1.1);
+  float r = length(q);
   if (r > 1.0) discard;
-  float n = fbm3(vec3(vQ * 3.5, 1.3));
-  float sx = (r - 0.6 - 0.1 * n) / 0.15;
+  vec2 dir = q / max(r, 1e-4);
+  float n = fbm3(vec3(q * 3.0, 1.3 + uTime * 0.004));
+  float fil = fbm3(vec3(dir * 5.0, r * 3.0 - uTime * 0.02));
+  float fine = vnoise3(vec3(dir * 26.0, r * 11.0 - uTime * 0.05));
+  float rs = 0.58 + 0.08 * (n - 0.5);
+  float sx = (r - rs) / 0.055;
   float shell = exp(-sx * sx);
-  vec3 inner = vec3(0.2, 0.85, 0.75);
-  vec3 outer = vec3(1.0, 0.28, 0.25);
-  vec3 col = mix(inner, outer, smoothstep(0.45, 0.8, r + 0.12 * n)) * shell * (0.5 + 0.9 * n);
-  col += inner * 0.12 * (1.0 - smoothstep(0.0, 0.55, r));
+  float inside = 1.0 - smoothstep(rs - 0.05, rs + 0.02, r);
+  float bubble = inside * (0.07 + 0.16 * pow(r / rs, 2.0)) * (0.6 + 0.8 * fil) * (0.85 + 0.3 * fine);
+  float halo = smoothstep(rs, rs + 0.05, r) * pow(1.0 - smoothstep(rs, 1.0, r), 2.0) * 0.3 * (0.4 + 1.2 * fil);
+  vec3 teal = vec3(0.12, 0.85, 0.72);
+  vec3 red = vec3(1.0, 0.24, 0.2);
+  vec3 col = teal * bubble
+    + mix(teal, red, smoothstep(-0.6, 0.9, sx)) * shell * (0.45 + 1.2 * fil) * (0.65 + 0.7 * fine)
+    + red * halo;
+  col *= 1.0 - smoothstep(0.88, 1.0, r);
   gl_FragColor = vec4(col * uInt * uOpacity, 1.0);
 }
 `;
@@ -429,29 +680,25 @@ void main() {
 }
 `;
 
-const PLASMA_VERT = /* glsl */`
-void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }
-`;
-const PLASMA_FRAG = /* glsl */`
-uniform vec3 uCol;
-uniform float uInt;
+// One soft dot per planet and moon, positioned relative to the focus body.
+const DOTS_VERT = /* glsl */`
+attribute vec4 aStar;   // x = size px, y = brightness
+attribute vec3 aCol;
+uniform float uDpr;
 uniform float uOpacity;
-void main() { gl_FragColor = vec4(uCol, uInt * uOpacity); }
+uniform float uAlpha;
+varying vec3 vCol;
+varying float vA;
+void main() {
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_PointSize = clamp(aStar.x * uDpr, 2.0, 32.0 * uDpr);
+  vCol = aCol;
+  vA = aStar.y * uAlpha * uOpacity;
+  if (aStar.y < 0.003) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}
 `;
 
 // ---------------------------------------------------------------- data
-// J2000 mean elements (a AU, e, i, node, argument of perihelion, mean anomaly, deg); radii km.
-const PLANETS = [
-  { name: 'Mercury', a: 0.387098, e: 0.205630, i: 7.005, O: 48.331, w: 29.124, M0: 174.796, R: 2439.7, tilt: 0.03, spin: 0.3, minPx: 2.6, engulf: true, form: [10, 100], col: [0.6, 0.58, 0.55] },
-  { name: 'Venus', a: 0.723332, e: 0.006772, i: 3.39458, O: 76.680, w: 54.884, M0: 50.115, R: 6051.8, tilt: 177.4, spin: -0.1, minPx: 3.2, engulf: true, form: [10, 100], col: [0.95, 0.85, 0.6] },
-  { name: 'Earth', a: 1.000001, e: 0.016709, i: 0.00005, O: -11.26064, w: 114.20783, M0: 358.617, R: 6371.0, tilt: 23.44, spin: 1.0, minPx: 3.4, engulf: true, form: [10, 100], col: [0.45, 0.65, 1.0] },
-  { name: 'Mars', a: 1.523679, e: 0.0934, i: 1.850, O: 49.558, w: 286.502, M0: 19.373, R: 3389.5, tilt: 25.19, spin: 0.97, minPx: 3.0, engulf: false, form: [5, 60], col: [1.0, 0.5, 0.3] },
-  { name: 'Jupiter', a: 5.2044, e: 0.0489, i: 1.303, O: 100.464, w: 273.867, M0: 20.020, R: 69911, tilt: 3.13, spin: 2.4, minPx: 6.5, engulf: false, form: [1, 10], col: [0.9, 0.75, 0.6] },
-  { name: 'Saturn', a: 9.5826, e: 0.0565, i: 2.485, O: 113.665, w: 339.392, M0: 317.020, R: 58232, tilt: 26.73, spin: 2.2, minPx: 5.8, engulf: false, form: [2, 15], col: [0.95, 0.85, 0.6] },
-  { name: 'Uranus', a: 19.2184, e: 0.046381, i: 0.773, O: 74.006, w: 96.998857, M0: 142.2386, R: 25362, tilt: 97.77, spin: -1.4, minPx: 4.2, engulf: false, form: [5, 40], col: [0.6, 0.85, 0.9] },
-  { name: 'Neptune', a: 30.110387, e: 0.009456, i: 1.770, O: 131.784, w: 276.336, M0: 256.228, R: 24622, tilt: 28.32, spin: 1.5, minPx: 4.2, engulf: false, form: [5, 40], col: [0.35, 0.5, 1.0] },
-];
-
 // Nearest stars: RA (h), Dec (deg), distance (ly), colour temperature (K), relative size.
 const NEAR_STARS = [
   [14.66, -60.83, 4.37, 5790, 1.0],   // Alpha Centauri A+B
@@ -471,16 +718,19 @@ const NEAR_STARS = [
 // Kepler: eccentric anomaly from mean anomaly.
 function solveKepler(M, e) {
   let E = M + e * Math.sin(M);
-  for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
   return E;
 }
 
-// State of the Sun at time t (seconds). Radii in Rsun, masses in Msun.
-function sunState(t) {
-  const s = { alpha: 0, R: 1, Teff: 5772, M: 1, L: 1, bright: 1, dark: 0, gran: 55, Rmax: 1 };
+// State of the Sun at time t (seconds). Radii in Rsun, masses in Msun, luminosity in Lsun.
+// Post-main-sequence numbers after Schroeder & Smith (2008, MNRAS 386, 155): tip of the red giant branch at
+// R = 256 Rsun, L = 2730 Lsun, M = 0.668 Msun; horizontal branch near 11 Rsun and 45 Lsun for ~110 Myr; AGB to
+// 149 Rsun, thermal pulses reaching ~180 Rsun; final mass 0.54 Msun.
+export function sunState(t) {
+  const s = { alpha: 0, R: 1, Teff: 5772, M: 1, L: 1, bright: 1, dark: 0, gran: 55, Rmax: 1, pulse: 0, wind: 0, phase: 'ms' };
   const t0 = T_SUN_FORM - 50 * MYR;
   const msSpan = (T_SUN_LEAVES_MS - T_SUN_FORM) / GYR;
-  if (t < t0) { s.alpha = 0; return s; }
+  if (t < t0) { s.alpha = 0; s.phase = 'none'; return s; }
   if (t < T_SUN_FORM) {
     // Pre-main-sequence contraction (schematic).
     const p = (t - t0) / (50 * MYR);
@@ -489,6 +739,7 @@ function sunState(t) {
     s.Teff = 3400 + 2050 * smooth(0.2, 1, p);
     s.bright = 0.35 + 0.65 * smooth(0.4, 1, p);
     s.gran = 10;
+    s.phase = 'proto';
   } else if (t < T_SUN_LEAVES_MS) {
     // Main sequence: L(age) = 1 / (1 + 0.4 (1 - age/4.57 Gyr)) (Gough 1981), ~+10% per Gyr today.
     const age = (t - T_SUN_FORM) / GYR;
@@ -497,36 +748,98 @@ function sunState(t) {
     s.Teff = 5772 * Math.pow(L / (s.R * s.R), 0.25);
     s.alpha = 1;
   } else if (t < T_SUN_RGB_TIP) {
-    // Subgiant and red giant branch: swells to ~256 Rsun = 1.2 AU (Schroeder & Smith 2008).
+    // Subgiant, then the red giant branch. Most of the swelling happens in the last few hundred Myr.
     const p = (t - T_SUN_LEAVES_MS) / (T_SUN_RGB_TIP - T_SUN_LEAVES_MS);
     const Lend = 1 / (1 + 0.4 * (1 - msSpan / 4.567));
     const T0 = 5772 * Math.pow(Lend / (1.6 * 1.6), 0.25);
-    s.R = Math.exp(Math.log(1.6) + (Math.log(256) - Math.log(1.6)) * Math.pow(p, 3));
-    s.Teff = lerp(T0, 3100, smooth(0, 0.7, p));
-    s.M = 1 - 0.33 * smooth(0.8, 1, p);
-    s.gran = lerp(55, 6, smooth(0, 0.6, p));
+    s.R = Math.exp(Math.log(1.6) + (Math.log(256) - Math.log(1.6)) * Math.pow(p, 5));
+    s.Teff = lerp(T0, 2700, smooth(0, 1, Math.pow(p, 2.2)));
+    s.M = 1 - 0.332 * smooth(0.9, 1, p);
+    s.gran = lerp(55, 5, smooth(0, 1, Math.pow(p, 3)));
+    s.wind = smooth(0.93, 1, p);
     s.alpha = 1;
+    s.phase = p < 0.6 ? 'subgiant' : 'rgb';
+  } else if (t < T_SUN_HB_START) {
+    // Helium flash: the core ignites (invisible from outside) and the envelope shrinks. The real
+    // contraction takes of order 1e4 to 1e6 yr.
+    const p = smooth(0, 1, (t - T_SUN_RGB_TIP) / (T_SUN_HB_START - T_SUN_RGB_TIP));
+    s.R = Math.exp(lerp(Math.log(256), Math.log(11), p));
+    s.Teff = lerp(2700, 4750, p);
+    s.M = 0.668;
+    s.gran = lerp(5, 22, p);
+    s.wind = 1 - p;
+    s.alpha = 1;
+    s.phase = 'flash';
+  } else if (t < T_SUN_HB_END) {
+    const p = (t - T_SUN_HB_START) / (T_SUN_HB_END - T_SUN_HB_START);
+    s.R = lerp(11, 18, p * p);
+    s.Teff = lerp(4750, 4500, p);
+    s.M = 0.668;
+    s.gran = 22;
+    s.alpha = 1;
+    s.phase = 'hb';
+  } else if (t < T_SUN_AGB_TIP) {
+    // Asymptotic giant branch; the last stretch has thermal pulses (helium shell flashes).
+    const p = (t - T_SUN_HB_END) / (T_SUN_AGB_TIP - T_SUN_HB_END);
+    const tp = smooth(0.8, 0.86, p);
+    const cyc = (p - 0.8) / 0.2 * 4;                    // four pulses
+    const pulse = tp * Math.pow(Math.max(0, Math.sin(Math.PI * (cyc % 1))), 6);
+    s.R = Math.exp(lerp(Math.log(18), Math.log(149), Math.pow(p, 2.5))) * (1 + 0.2 * pulse);
+    s.Teff = lerp(4500, 3050, smooth(0, 1, Math.pow(p, 1.5))) * (1 - 0.06 * pulse);
+    s.M = 0.668 - 0.127 * smooth(0.75, 1, p);
+    s.gran = lerp(22, 5, smooth(0, 1, p));
+    s.pulse = pulse;
+    s.wind = smooth(0.7, 1, p);
+    s.alpha = 1;
+    s.phase = 'agb';
   } else if (t < T_SUN_WHITE_DWARF) {
-    // Envelope lost, core exposed (horizontal branch / AGB compressed into one shrink).
-    const p = smooth(0, 1, (t - T_SUN_RGB_TIP) / (T_SUN_WHITE_DWARF - T_SUN_RGB_TIP));
-    s.R = Math.exp(lerp(Math.log(256), Math.log(R_WD), p));
-    s.Teff = Math.exp(lerp(Math.log(3100), Math.log(1e5), p));
-    s.M = 0.67 - 0.13 * p;
-    s.gran = lerp(6, 55, p);
+    // Envelope ejected: the star shrinks and heats at roughly constant luminosity, lighting up the nebula.
+    const p = smooth(0, 1, (t - T_SUN_AGB_TIP) / (T_SUN_WHITE_DWARF - T_SUN_AGB_TIP));
+    s.R = Math.exp(lerp(Math.log(149), Math.log(R_WD * 4), p));
+    s.Teff = Math.exp(lerp(Math.log(3050), Math.log(1.1e5), p));
+    s.M = 0.541;
+    s.gran = lerp(5, 55, p);
+    s.wind = 1 - p;
     s.alpha = 1;
+    s.phase = 'post-agb';
   } else {
     // White dwarf cooling (log time): blue-white -> yellow -> red -> black dwarf.
-    const p = clamp01((Math.log10(t) - Math.log10(T_SUN_WHITE_DWARF)) /
-      (Math.log10(T_SUN_BLACK_DWARF) - Math.log10(T_SUN_WHITE_DWARF)));
-    s.R = R_WD; s.M = 0.54;
-    s.Teff = Math.pow(10, 5 - 1.6 * Math.sqrt(p));
+    const p = clamp01((Math.log10(t - T_SUN_AGB_TIP) - Math.log10(T_SUN_WHITE_DWARF - T_SUN_AGB_TIP)) /
+      (Math.log10(T_SUN_BLACK_DWARF) - Math.log10(T_SUN_WHITE_DWARF - T_SUN_AGB_TIP)));
+    s.R = R_WD * (1 + 3 * Math.exp(-p * 60)); s.M = 0.541;
+    s.Teff = Math.pow(10, 5.04 - 1.64 * Math.sqrt(p));
     s.bright = Math.pow(1 - p, 1.2);
     s.dark = smooth(0.8, 1, p);
     s.alpha = 1 - rampLog(t, T_PROTON_DECAY_START, T_PROTON_DECAY_END); // hypothetical proton decay
+    s.phase = s.dark < 0.5 ? 'wd' : 'bd';
   }
   s.Rmax = t >= T_SUN_RGB_TIP ? 256 : s.R;
   s.L = s.R * s.R * Math.pow(s.Teff / 5772, 4);
   return s;
+}
+
+// Earth's face through time. Every field is 0..1 unless noted. Broad strokes of the record:
+// magma ocean until ~100 Myr after the Moon-forming impact; oceans by 4.4 Gyr ago (Wilde et al. 2001);
+// little emerged land in the Archean; Huronian (~2.4 to 2.1 Gyr ago) and Cryogenian (720 to 635 Myr ago)
+// snowball episodes (Hoffman et al. 1998); land plants from ~470 Myr ago. Future: plants fail as CO2 falls
+// (~0.6 to 1 Gyr), a moist greenhouse strips the oceans by ~1 to 1.5 Gyr (Kasting 1988; Wolf & Toon 2015),
+// then a dry, ever hotter desert until the red giant Sun melts the surface.
+function earthState(t, out) {
+  const ago = (T_NOW - t) / GYR;                 // positive in the past
+  const sinceForm = (t - T_SUN_FORM) / MYR;
+  const sinceImpact = (t - T_MOON_IMPACT) / MYR;
+  const window = (x, a, b, e) => smooth(a - e, a + e, x) * (1 - smooth(b - e, b + e, x));
+  out.molten = Math.max(1 - smooth(80, 140, sinceForm), window(sinceImpact, 0, 60, 0.4) * (1 - smooth(20, 90, sinceImpact) * 0.999));
+  out.ocean = smooth(140, 210, sinceForm) * (1 - smooth(1.0, 1.55, -ago));
+  out.land = 0.36 + 0.64 * (1 - smooth(0.7, 3.4, ago));
+  out.life = (1 - smooth(0.36, 0.5, ago)) * (1 - smooth(0.6, 1.0, -ago));
+  out.ice = Math.max(window(ago, 0.635, 0.72, 0.012), 0.9 * window(ago, 2.1, 2.4, 0.04));
+  out.cloud = out.ocean * (1 + 0.7 * window(-ago, 0.85, 1.5, 0.15)) * (1 - 0.6 * out.ice);
+  out.warp = clamp01(Math.abs(ago) / 0.9);
+  out.city = 1 - smooth(1e3, 2e5, Math.abs(t - T_NOW) / YEAR);
+  out.haze = Math.max(0.5 * window(ago, 2.5, 3.6, 0.2), 0.45 * smooth(1.4, 2.2, -ago));
+  out.atm = 1 - 0.75 * smooth(1.5, 4.0, -ago);
+  return out;
 }
 
 function starPopulation(t) {
@@ -547,13 +860,25 @@ export default class SolarSystemScene {
     this.isMobile = !!isMobile;
     this.scene = new T3.Scene();
     this.scene.background = null;
-    this.phase = 0;            // decorative orbital phase (Earth radians)
+    this.minFarUnits = 130;    // keep the Sun and the planets inside the frustum from any close-up
+    this.days = 0;             // decorative clock, days
+    this.rate = 365.25 / EARTH_ORBIT_SECONDS;
+    this._lastRT = -1;
     this._v2 = new T3.Vector2();
     this._v3 = new T3.Vector3();
+    this._q = new T3.Quaternion();
+    this._q2 = new T3.Quaternion();
     this._camPos = new T3.Vector3();
     this._zero = new T3.Vector3();
+    this._yAxis = new T3.Vector3(0, 1, 0);
+    this._xAxis = new T3.Vector3(1, 0, 0);
     this._lab = {};
     this._sunR = 0;
+    this._sun = sunState(T_NOW);
+    this._earth = {};
+    this._textures = new Map();
+    this._loader = new T3.TextureLoader();
+    this._maxAniso = renderer && renderer.capabilities ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
 
     this.common = {
       uOpacity: { value: 1 },
@@ -563,7 +888,9 @@ export default class SolarSystemScene {
       uPhase: { value: 0 },
       uRedden: { value: 0 },
     };
-    this.light = { uLightCol: { value: new T3.Color(1, 1, 1) }, uAmbient: { value: 0.06 } };
+    this.light = {
+      uLightCol: { value: new T3.Color(1, 1, 1) }, uAmbient: { value: 0.012 }, uSunPosV: { value: new T3.Vector3() },
+    };
 
     const rng = mulberry32(20240607);
     this._buildSky(rng);
@@ -573,8 +900,7 @@ export default class SolarSystemScene {
     this._buildAsteroids(rng);
     this._buildNebula(rng);
     this._buildSun();
-    this._buildPlanets();
-    this._buildPlasma();
+    this._buildBodies(rng);
   }
 
   _mat(opts) {
@@ -584,12 +910,26 @@ export default class SolarSystemScene {
     }, opts));
   }
 
-  _points(geo, mat, order) {
+  _points(geo, mat, order, parent) {
     const pts = new this.T.Points(geo, mat);
     pts.frustumCulled = false;
     pts.renderOrder = order;
-    this.scene.add(pts);
+    (parent || this.scene).add(pts);
     return pts;
+  }
+
+  // Lazy texture: returns { tex, ready } at once and loads in the background the first time it is asked for.
+  _texture(file) {
+    let e = this._textures.get(file);
+    if (e) return e;
+    const T3 = this.T;
+    e = { tex: null, ready: false, failed: false };
+    e.tex = this._loader.load(TEX_URL(file), () => { e.ready = true; }, undefined, () => { e.failed = true; });
+    e.tex.wrapS = T3.RepeatWrapping;
+    e.tex.anisotropy = this._maxAniso;
+    e.tex.minFilter = T3.LinearMipmapLinearFilter;
+    this._textures.set(file, e);
+    return e;
   }
 
   _buildSky(rng) {
@@ -626,6 +966,21 @@ export default class SolarSystemScene {
       vertexShader: SKY_VERT, fragmentShader: POINT_FRAG, depthTest: false,
     });
     this.sky = this._points(geo, this.skyMat, -100);
+
+    // Milky Way panorama (galactic coordinates): local x = galactic centre, y = north galactic pole.
+    this._mw = this._texture('milkyway.jpg');
+    this.domeMat = this._mat({
+      uniforms: { ...this.common, uMap: { value: this._mw.tex }, uAlpha: { value: 0 } },
+      vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, depthTest: false, side: T3.BackSide,
+    });
+    this.dome = new T3.Mesh(new T3.SphereGeometry(1, 48, 24), this.domeMat);
+    const gz = new T3.Vector3().crossVectors(gc, gp);
+    this.dome.matrixAutoUpdate = false;
+    this.dome.matrix.makeBasis(gc, gp, gz);
+    this.dome.matrixWorld.copy(this.dome.matrix);
+    this.dome.frustumCulled = false;
+    this.dome.renderOrder = -110;
+    this.scene.add(this.dome);
   }
 
   _buildNearStars() {
@@ -649,7 +1004,7 @@ export default class SolarSystemScene {
     this.nearStars = this._points(geo, this.nearMat, 5);
   }
 
-  _orbitPoints(n, gen, order) {
+  _orbitPoints(n, gen, order, parent, phaseUniform) {
     const T3 = this.T;
     const orb = new Float32Array(n * 4), col = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) {
@@ -661,11 +1016,10 @@ export default class SolarSystemScene {
     geo.setAttribute('position', new T3.BufferAttribute(new Float32Array(n * 3), 3));
     geo.setAttribute('aOrb', new T3.BufferAttribute(orb, 4));
     geo.setAttribute('aCol', new T3.BufferAttribute(col, 3));
-    const mat = this._mat({
-      uniforms: { ...this.common, uScale: { value: 1 }, uAlpha: { value: 0 } },
-      vertexShader: ORBIT_POINTS_VERT, fragmentShader: POINT_FRAG,
-    });
-    return this._points(geo, mat, order);
+    const uniforms = { ...this.common, uScale: { value: 1 }, uAlpha: { value: 0 } };
+    if (phaseUniform) uniforms.uPhase = phaseUniform;
+    const mat = this._mat({ uniforms, vertexShader: ORBIT_POINTS_VERT, fragmentShader: POINT_FRAG });
+    return this._points(geo, mat, order, parent);
   }
 
   _buildOort(rng) {
@@ -698,7 +1052,7 @@ export default class SolarSystemScene {
 
   _buildAsteroids(rng) {
     const n = this.isMobile ? 3000 : 8000;
-    const jup = PLANETS[4];
+    const jup = BODIES.find((b) => b.id === 'jupiter');
     const lamJ = (jup.M0 + jup.O + jup.w) * DEG;
     const gaps = [2.502, 2.825, 2.958, 3.279];
     this.asteroids = this._orbitPoints(n, (k) => {
@@ -744,12 +1098,14 @@ export default class SolarSystemScene {
 
   _buildSun() {
     const T3 = this.T;
-    const seg = this.isMobile ? 40 : 64;
-    this.sphereGeo = new T3.SphereGeometry(1, seg, seg / 2);
+    const hi = this.isMobile ? 64 : 128;
+    this.sphereGeo = new T3.SphereGeometry(1, hi, hi / 2);
+    this.sphereLo = new T3.SphereGeometry(1, 40, 20);
     this.sunMat = new T3.ShaderMaterial({
       uniforms: {
         ...this.common, uSunCol: { value: new T3.Color(1, 1, 1) }, uBright: { value: 1 }, uGran: { value: 14 },
-        uDark: { value: 0 }, uAlpha: { value: 1 }, uInside: { value: 0 },
+        uDark: { value: 0 }, uAlpha: { value: 1 }, uInside: { value: 0 }, uPulse: { value: 0 },
+        uLumpy: { value: 0 }, uSeed: { value: 0 },
       },
       vertexShader: SPHERE_VERT, fragmentShader: SUN_FRAG,
       transparent: true, depthWrite: true, side: T3.DoubleSide,
@@ -757,6 +1113,8 @@ export default class SolarSystemScene {
     this.sun = new T3.Mesh(this.sphereGeo, this.sunMat);
     this.sun.frustumCulled = false;
     this.sun.renderOrder = 0;
+    // The Sun's pole (RA 286.13, Dec 63.87): 7.25 degrees from the ecliptic pole.
+    this.sun.quaternion.setFromUnitVectors(this._yAxis, new T3.Vector3(...eqToScene(286.13 / 15, 63.87)).normalize());
     this.scene.add(this.sun);
 
     const quad = new T3.PlaneGeometry(2, 2);
@@ -770,6 +1128,16 @@ export default class SolarSystemScene {
     this.glow.renderOrder = 10;
     this.scene.add(this.glow);
 
+    // Slow dusty wind of the giant phases (same billboard, wide and faint).
+    this.windMat = this._mat({
+      uniforms: { ...this.common, uRadius: { value: 1 }, uCol: { value: new T3.Color(1, 0.4, 0.2) }, uCore: { value: 0.2 }, uInt: { value: 0 }, uProm: { value: 0 } },
+      vertexShader: BILLBOARD_VERT, fragmentShader: GLOW_FRAG,
+    });
+    this.wind = new T3.Mesh(quad, this.windMat);
+    this.wind.frustumCulled = false;
+    this.wind.renderOrder = 9;
+    this.scene.add(this.wind);
+
     this.pnMat = this._mat({
       uniforms: { ...this.common, uRadius: { value: 1 }, uInt: { value: 0 } },
       vertexShader: BILLBOARD_VERT, fragmentShader: NEBULA_FRAG,
@@ -780,55 +1148,142 @@ export default class SolarSystemScene {
     this.scene.add(this.pn);
   }
 
-  _buildPlanets() {
+  // Material for a planet or moon.
+  _bodyMaterial(def, kind) {
     const T3 = this.T;
-    this.planets = PLANETS.map((pl, idx) => {
+    const defines = {};
+    const gas = ['jupiter', 'saturn', 'uranus', 'neptune', 'venus'].includes(def.id);
+    if (def.id === 'earth') defines.EARTH = 1;
+    if (gas) defines.GAS = 1;
+    if (def.haze) defines.HAZE = 1;
+    if (def.id === 'mars') defines.MARS = 1;
+    if (def.id === 'saturn') defines.RINGSHADOW = 1;
+    if (def.lumpy) defines.LUMPY = 1;
+    if (def.tex && !gas && def.id !== 'earth' && !def.haze) defines.BUMP = def.id === 'mars' || def.id === 'io' || def.id === 'europa' ? '0.0025' : '0.005';
+    const uniforms = {
+      ...this.common, ...this.light,
+      uMap: { value: null }, uHasMap: { value: 0 },
+      uBaseCol: { value: new T3.Color(...(def.col || [0.5, 0.5, 0.5])) },
+      uAlpha: { value: 0 }, uFlat: { value: 0 }, uMolten: { value: 0 }, uDetail: { value: 0 },
+      uAtmCol: { value: new T3.Color(...(def.atm ? def.atm.col : [0, 0, 0])) }, uAtm: { value: def.atm ? def.atm.k : 0 },
+      uSeed: { value: (def.name.charCodeAt(0) * 7 + def.name.length * 13) % 50 }, uLumpy: { value: def.lumpy || 0 },
+    };
+    if (defines.EARTH) {
+      Object.assign(uniforms, {
+        uNight: { value: null }, uClouds: { value: null }, uSpec: { value: null }, uHasExtra: { value: 0 },
+        uIce: { value: 0 }, uLife: { value: 1 }, uOcean: { value: 1 }, uCloud: { value: 1 }, uWarp: { value: 0 },
+        uLand: { value: 1 }, uCity: { value: 1 }, uHazeAmt: { value: 0 },
+      });
+    }
+    if (defines.HAZE) uniforms.uHaze = { value: new T3.Color(...def.haze).convertSRGBToLinear() };
+    if (defines.MARS) uniforms.uWater = { value: 0 };
+    if (defines.RINGSHADOW) {
+      Object.assign(uniforms, {
+        uRingMap: { value: null }, uSunDirL: { value: new T3.Vector3(0, 1, 0) }, uRingR: { value: new T3.Vector2(1, 2) },
+        uRingA: { value: 0 }, uFlatten: { value: def.f || 0 },
+      });
+    }
+    const mat = new T3.ShaderMaterial({
+      uniforms, defines, vertexShader: SPHERE_VERT, fragmentShader: BODY_FRAG, transparent: true, depthWrite: true,
+    });
+    mat.userData.kind = kind;
+    return mat;
+  }
+
+  _atmoMesh(def, parent) {
+    if (!def.atm) return null;
+    const T3 = this.T;
+    const shell = 1 + Math.max(0.03, def.atm.h * 5);
+    const mat = this._mat({
+      uniforms: {
+        ...this.common, ...this.light, uAlpha: { value: 0 }, uShell: { value: shell }, uH: { value: def.atm.h },
+        uAtmCol: { value: new T3.Color(...def.atm.col) }, uAtm: { value: def.atm.k }, uLumpy: { value: 0 }, uSeed: { value: 0 },
+      },
+      vertexShader: SPHERE_VERT, fragmentShader: ATMO_FRAG, depthTest: true,
+    });
+    const m = new T3.Mesh(this.sphereGeo, mat);
+    m.scale.setScalar(shell);
+    m.frustumCulled = false;
+    m.renderOrder = 2.5;
+    parent.add(m);
+    return m;
+  }
+
+  _ringMesh(def, ring, parent) {
+    const T3 = this.T;
+    const rg = new T3.RingGeometry(ring.r0, ring.r1, this.isMobile ? 128 : 256, 1);
+    rg.rotateX(-Math.PI / 2);
+    const mat = new T3.ShaderMaterial({
+      uniforms: {
+        ...this.common, ...this.light, uAlpha: { value: 0 }, uRingMap: { value: null }, uHasMap: { value: 0 },
+        uSunDirL: { value: new T3.Vector3(0, 1, 0) }, uCamL: { value: new T3.Vector3(0, 1, 0) },
+        uRingR: { value: new T3.Vector2(ring.r0, ring.r1) }, uCol: { value: new T3.Color(...(ring.col || [0.8, 0.75, 0.65])) },
+        uTau: { value: ring.tau || 0.5 }, uFlatten: { value: def.f || 0 }, uHot: { value: 0 },
+      },
+      vertexShader: RING_VERT, fragmentShader: RING_FRAG,
+      transparent: true, depthWrite: false, side: T3.DoubleSide,
+    });
+    const mesh = new T3.Mesh(rg, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 2;
+    parent.add(mesh);
+    return { ring, mesh, mat, tex: ring.tex ? null : undefined };
+  }
+
+  _circleLine(color, n = 160) {
+    const T3 = this.T;
+    if (!this._circleGeo) {
+      const lp = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) { const a = (k / n) * TAU; lp.set([Math.cos(a), 0, -Math.sin(a)], k * 3); }
+      this._circleGeo = new T3.BufferGeometry();
+      this._circleGeo.setAttribute('position', new T3.BufferAttribute(lp, 3));
+    }
+    const mat = new T3.LineBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending });
+    const line = new T3.LineLoop(this._circleGeo, mat);
+    line.frustumCulled = false;
+    line.renderOrder = 3;
+    line.visible = false;
+    this.scene.add(line);
+    return line;
+  }
+
+  _buildBodies(rng) {
+    const T3 = this.T;
+    this.bodies = BODIES.map((b) => {
       // Orbital-plane basis vectors P, Q in scene coordinates.
-      const O = pl.O * DEG, w = pl.w * DEG, inc = pl.i * DEG;
+      const O = b.O * DEG, w = b.w * DEG, inc = b.i * DEG;
       const cO = Math.cos(O), sO = Math.sin(O), cw = Math.cos(w), sw = Math.sin(w), ci = Math.cos(inc), si = Math.sin(inc);
       const Pe = [cO * cw - sO * sw * ci, sO * cw + cO * sw * ci, sw * si];
       const Qe = [-cO * sw - sO * cw * ci, -sO * sw + cO * cw * ci, cw * si];
       const P = new T3.Vector3(Pe[0], Pe[2], -Pe[1]);
       const Q = new T3.Vector3(Qe[0], Qe[2], -Qe[1]);
-      const bq = pl.a * Math.sqrt(1 - pl.e * pl.e);
+      const bq = b.a * Math.sqrt(1 - b.e * b.e);
 
-      const mat = new T3.ShaderMaterial({
-        uniforms: { ...this.common, ...this.light, uAlpha: { value: 0 }, uFlat: { value: 0 } },
-        defines: { KIND: idx },
-        vertexShader: SPHERE_VERT, fragmentShader: PLANET_FRAG,
-        transparent: true, depthWrite: true,
-      });
+      const mat = this._bodyMaterial(b, 'planet');
       const mesh = new T3.Mesh(this.sphereGeo, mat);
-      mesh.rotation.order = 'ZYX';
       mesh.frustumCulled = false;
       mesh.renderOrder = 1;
       this.scene.add(mesh);
-
-      let ringMat = null;
-      if (pl.name === 'Saturn') {
-        const rg = new T3.RingGeometry(1.24, 2.27, this.isMobile ? 96 : 160, 1);
-        rg.rotateX(-Math.PI / 2);
-        ringMat = new T3.ShaderMaterial({
-          uniforms: { ...this.common, ...this.light, uAlpha: { value: 0 } },
-          vertexShader: RING_VERT, fragmentShader: RING_FRAG,
-          transparent: true, depthWrite: false, side: T3.DoubleSide,
-        });
-        const ring = new T3.Mesh(rg, ringMat);
-        ring.frustumCulled = false;
-        ring.renderOrder = 2;
-        mesh.add(ring);
+      const qPole = new T3.Quaternion().setFromUnitVectors(this._yAxis, new T3.Vector3(...eqToScene(b.pole[0] / 15, b.pole[1])).normalize());
+      const atmo = this._atmoMesh(b, mesh);
+      const rings = (b.rings || []).map((r) => this._ringMesh(b, r, mesh));
+      if (b.id === 'earth') {
+        // Debris disc of the Moon-forming impact (inside the Roche limit at ~2.9 Earth radii and a little beyond).
+        const d = this._ringMesh(b, { r0: 1.25, r1: 4.2, tau: 0.8, col: [0.5, 0.3, 0.2], debris: true }, mesh);
+        rings.push(d);
       }
 
-      const N = 192, lp = new Float32Array(N * 3);
+      const N = 256, lp = new Float32Array(N * 3);
       for (let k = 0; k < N; k++) {
-        const E = (k / N) * Math.PI * 2;
-        const xo = pl.a * (Math.cos(E) - pl.e), yo = bq * Math.sin(E);
+        const E = (k / N) * TAU;
+        const xo = b.a * (Math.cos(E) - b.e), yo = bq * Math.sin(E);
         lp.set([P.x * xo + Q.x * yo, P.y * xo + Q.y * yo, P.z * xo + Q.z * yo], k * 3);
       }
       const lg = new T3.BufferGeometry();
       lg.setAttribute('position', new T3.BufferAttribute(lp, 3));
+      const dim = b.kind === 'dwarf' ? 0.6 : 1;
       const lineMat = new T3.LineBasicMaterial({
-        color: new T3.Color(pl.col[0] * 0.6 + 0.25, pl.col[1] * 0.6 + 0.25, pl.col[2] * 0.6 + 0.3),
+        color: new T3.Color((b.col[0] * 0.6 + 0.25) * dim, (b.col[1] * 0.6 + 0.25) * dim, (b.col[2] * 0.6 + 0.3) * dim),
         transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending,
       });
       const line = new T3.LineLoop(lg, lineMat);
@@ -836,13 +1291,65 @@ export default class SolarSystemScene {
       line.renderOrder = 3;
       this.scene.add(line);
 
-      return { pl, P, Q, bq, mesh, mat, ringMat, line, lineMat, Rau: pl.R * KM_AU, labelA: 0 };
-    });
+      const Req = (b.R / (1 - (b.f || 0) / 3)) * KM_AU;
+      const moons = b.moons.map((m, k) => {
+        const mm = this._bodyMaterial(m, 'moon');
+        const mmesh = new T3.Mesh(m.lumpy ? this.sphereLo : this.sphereGeo, mm);
+        mmesh.frustumCulled = false;
+        mmesh.renderOrder = 1;
+        mmesh.visible = false;
+        this.scene.add(mmesh);
+        const matmo = this._atmoMesh(m, mmesh);
+        const c = m.col || [0.7, 0.7, 0.7];
+        const mline = this._circleLine(new T3.Color(0.35 + 0.3 * c[0], 0.35 + 0.3 * c[1], 0.4 + 0.3 * c[2]));
+        return {
+          m, mesh: mmesh, mat: mm, atmo: matmo, line: mline, Rau: m.R * KM_AU, aAU: m.a * KM_AU,
+          phase0: rng() * TAU, node: rng() * TAU, qOrb: new T3.Quaternion(), pos: new T3.Vector3(), labelA: 0, px: 0, alpha: 0,
+          tex: null, label: { text: m.name, position: new T3.Vector3(), priority: m.minor ? 3 : 6, opacity: 1 },
+        };
+      });
 
-    // Small glow halo per planet so each one reads as a coloured dot at wide zoom.
-    const n = PLANETS.length;
+      // Irregular moons as a swarm of points bound to the planet (ecliptic frame; captured objects).
+      let swarm = null;
+      if (b.swarm) {
+        const total = b.swarm.reduce((s, g) => s + g[0], 0);
+        const list = [];
+        for (const [count, a0, a1, incl, spread] of b.swarm) {
+          for (let k = 0; k < count; k++) {
+            const a = (a0 + (a1 - a0) * rng()) * KM_AU;
+            const s = Math.sin((incl + gauss(rng) * spread) * DEG) * (rng() * 2 - 1);
+            list.push({ orb: [a, rng() * TAU, Math.max(-0.95, Math.min(0.95, s)), 1.0 + rng() * 0.7], col: [0.6, 0.58, 0.55] });
+          }
+        }
+        const phase = { value: 0 };
+        swarm = this._orbitPoints(total, (k) => list[k], 4, null, phase);
+        swarm.userData.phase = phase;
+        swarm.userData.k = Math.sqrt(GM[b.id] / GM_SUN);
+        swarm.userData.rMax = Math.max(...b.swarm.map((g) => g[2])) * KM_AU;
+        swarm.visible = false;
+      }
+
+      return {
+        b, P, Q, bq, mesh, mat, atmo, rings, line, lineMat, Rau: b.R * KM_AU, Req, qPole, spin: rng() * TAU,
+        pos: new T3.Vector3(), aScale: 1, vis: 0, form: 0, labelA: 0, px: 0, moons, swarm, tex: null, extra: null,
+        periodDays: 365.25 * Math.pow(b.a, 1.5), outerMoon: b.moons.length ? Math.max(...b.moons.map((m) => m.a)) * KM_AU : 0,
+        label: { text: b.name, position: new T3.Vector3(), priority: b.minPx > 5 ? 8 : b.kind === 'dwarf' ? 5 : 7, opacity: 1 },
+      };
+    });
+    this.byId = Object.fromEntries(this.bodies.map((B) => [B.b.id, B]));
+
+    // One soft dot per body so everything reads as a point of light when it is too small to resolve.
+    const n = this.bodies.reduce((s, B) => s + 1 + B.moons.length, 0);
     const gpos = new Float32Array(n * 3), gstar = new Float32Array(n * 4), gcol = new Float32Array(n * 3);
-    PLANETS.forEach((pl, k) => { gcol.set(pl.col, k * 3); gstar.set([pl.minPx > 5 ? 30 : 22, 0, 0, 0], k * 4); });
+    let k = 0;
+    for (const B of this.bodies) {
+      B.dot = k; gcol.set(B.b.col, k * 3); gstar.set([B.b.minPx > 5 ? 30 : B.b.kind === 'dwarf' ? 14 : 22, 0, 0, 0], k * 4); k++;
+      for (const M of B.moons) {
+        M.dot = k;
+        const c = M.m.col || (M.m.haze ? [0.9, 0.65, 0.3] : [0.8, 0.8, 0.78]);
+        gcol.set(c, k * 3); gstar.set([M.m.minor ? 7 : 11, 0, 0, 0], k * 4); k++;
+      }
+    }
     const gg = new T3.BufferGeometry();
     gg.setAttribute('position', new T3.BufferAttribute(gpos, 3));
     gg.setAttribute('aStar', new T3.BufferAttribute(gstar, 4));
@@ -851,62 +1358,133 @@ export default class SolarSystemScene {
     gg.attributes.aStar.setUsage(T3.DynamicDrawUsage);
     this.pGlowMat = this._mat({
       uniforms: { ...this.common, uAlpha: { value: 1 } },
-      vertexShader: NEAR_STARS_VERT, fragmentShader: POINT_FRAG,
+      vertexShader: DOTS_VERT, fragmentShader: POINT_FRAG,
     });
     this.pGlow = this._points(gg, this.pGlowMat, 5);
+    // Dots are positioned relative to the focus so that single precision is enough next to a planet.
+    this._dotOrigin = new T3.Vector3();
   }
 
-  _buildPlasma() {
-    const T3 = this.T;
-    const g = new T3.BufferGeometry();
-    g.setAttribute('position', new T3.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-    this.plasmaMat = new T3.ShaderMaterial({
-      uniforms: { ...this.common, uCol: { value: new T3.Color(1, 1, 1) }, uInt: { value: 0 } },
-      vertexShader: PLASMA_VERT, fragmentShader: PLASMA_FRAG,
-      transparent: true, depthWrite: false, depthTest: false, blending: T3.NormalBlending,
-    });
-    this.plasma = new T3.Mesh(g, this.plasmaMat);
-    this.plasma.frustumCulled = false;
-    this.plasma.renderOrder = 1000;
-    this.scene.add(this.plasma);
+  // Advance the decorative clock and place the Sun and planets. Runs once per frame, whoever asks first
+  // (main.js asks for the focus position before update()).
+  _tick(state) {
+    const rt = state.realTime || 0;
+    if (rt === this._lastRT && state.t === this._lastT) return;
+    const dt = Math.min(Math.max(rt - (this._lastRT < 0 ? rt : this._lastRT), 0), 0.1);
+    this._lastRT = rt; this._lastT = state.t;
+    const t = state.t;
+    const sun = this._sun = sunState(t);
+
+    // Local clock: by default one Earth year per 8 s; near a body, slow enough that an orbit at a third of
+    // the view width takes ~20 s.
+    const Wkm = Math.pow(10, state.logScale) / 1e3;
+    const fb = this.byId[state.focus];
+    const gm = fb ? GM[fb.b.id] : GM_SUN;
+    const rKm = Math.max(Wkm / 3, fb ? fb.b.R : 7e5);
+    const local = TAU * Math.sqrt(rKm * rKm * rKm / gm) / 86400 / 20;
+    const target = Math.min(365.25 / EARTH_ORBIT_SECONDS, local);
+    this.rate = Math.exp(Math.log(this.rate) + (Math.log(target) - Math.log(this.rate)) * (1 - Math.exp(-dt * 4)));
+    const dir = state.playing && state.rate < 0 ? -1 : 1;
+    const dDays = dt * this.rate * dir;
+    this.days += dDays;
+    this._dDays = dDays;
+    this._dt = dt;
+
+    const detach = this._detach = rampLog(t, T_PLANETS_DETACHED * 1e-2, T_PLANETS_DETACHED);
+    const outward = 1 + 3 * detach;
+    for (const B of this.bodies) {
+      const b = B.b;
+      B.form = smooth(0, 1, (t - (T_SUN_FORM + b.form[0] * MYR)) / ((b.form[1] - b.form[0]) * MYR));
+      let aScale, vis;
+      if (b.engulf) {
+        // Engulfed by the red giant (Mercury, Venus and, per Schroeder & Smith 2008, Earth via tidal drag).
+        const ratio = sun.Rmax * RSUN_AU / b.a;
+        aScale = 1 - 0.15 * smooth(0.6, 0.98, ratio);
+        vis = 1 - smooth(0.8, 0.98, ratio);
+      } else {
+        aScale = 1 / sun.M;  // adiabatic mass loss: a grows as 1/M
+        vis = 1;
+      }
+      aScale *= outward;
+      B.aScale = aScale;
+      B.vis = vis * Math.min(1, B.form * 8) * (1 - detach);
+      const Mn = b.M0 * DEG + TAU * this.days / B.periodDays;
+      const E = solveKepler(((Mn % TAU) + TAU) % TAU, b.e);
+      const xo = b.a * (Math.cos(E) - b.e) * aScale, yo = B.bq * Math.sin(E) * aScale;
+      B.pos.set(B.P.x * xo + B.Q.x * yo, B.P.y * xo + B.Q.y * yo, B.P.z * xo + B.Q.z * yo);
+    }
   }
 
-  focusOffset() { return this._zero; }
+  focusOffset(state) {
+    if (!state) return this._zero;
+    const B = this.byId[state.focus];
+    if (!B) return this._zero;
+    this._tick(state);
+    return B.pos;
+  }
+
+  // A flattering default view of the focus body: the Sun over the viewer's shoulder, so the day side faces
+  // the camera, and above the sunlit face of the rings where there are any. Returns { yaw, pitch } or null.
+  preferredView(state) {
+    const B = state && this.byId[state.focus];
+    if (!B) return null;
+    this._tick(state);
+    const d = this._v3.copy(B.pos).multiplyScalar(-1).normalize();
+    d.applyAxisAngle(this._yAxis, 0.62);
+    if (B.rings.some((r) => r.ring.main)) {
+      const pole = new this.T.Vector3(0, 1, 0).applyQuaternion(B.qPole);
+      d.addScaledVector(pole, 0.4 * Math.sign(-pole.dot(B.pos) || 1));
+    } else {
+      d.y += 0.3;
+    }
+    d.normalize();
+    return { yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-1, Math.min(1, d.y))) };
+  }
 
   // Things worth naming now: [{ text, position (AU), priority }]. Reuses one array and fixed vectors.
   labels(state, view) {
     const out = this._labels || (this._labels = []);
     out.length = 0;
     const L = this._lab;
-    if (!L || L.plasma > 0.5) return out;
+    if (!L || !L.sun || L.plasma > 0.5) return out;
     if (!this._labPool) {
       const V = () => new this.T.Vector3();
       this._labPool = {
-        sun: { text: 'Sun', position: V(), priority: 10 },
-        planets: this.planets.map((P) => ({ text: P.pl.name, position: V(), priority: P.pl.minPx > 5 ? 8 : 7 })),
-        belt: { text: 'Asteroid belt', position: V(), priority: 5 },
+        sun: { text: 'Sun', position: V(), priority: 9 },
+        belt: { text: 'Asteroid belt', position: V(), priority: 4 },
         kuiper: { text: 'Kuiper belt', position: V(), priority: 5 },
         oort: { text: 'Oort cloud', position: V(), priority: 4 },
         acen: { text: 'Alpha Centauri', position: V(), priority: 6 },
+        pn: { text: 'Planetary nebula', position: V(), priority: 8 },
       };
     }
     const pool = this._labPool, s = L.sun, W = L.W, t = L.t;
     if (s.alpha > 0.3) {
       const e = pool.sun;
-      e.text = t < T_SUN_FORM ? 'Protostar'
-        : t < T_SUN_LEAVES_MS ? 'Sun'
-        : t < T_SUN_WHITE_DWARF ? 'Red giant Sun'
-        : s.dark < 0.5 ? 'White dwarf' : 'Black dwarf';
+      e.text = s.phase === 'proto' ? 'Protosun'
+        : s.phase === 'ms' ? 'Sun'
+        : s.phase === 'subgiant' ? 'Sun (subgiant)'
+        : s.phase === 'rgb' || s.phase === 'flash' ? 'Red giant Sun'
+        : s.phase === 'hb' ? 'Sun (helium burning)'
+        : s.phase === 'agb' ? 'Red giant Sun (AGB)'
+        : s.phase === 'post-agb' ? 'Exposed core'
+        : s.phase === 'wd' ? 'White dwarf' : 'Black dwarf';
       e.position.set(0, this._sunR || 0, 0);
       out.push(e);
     }
-    this.planets.forEach((P, k) => {
-      if (P.labelA > 0.35 && P.mesh.visible && P.mesh.position.length() < W * 1.2) {
-        const e = pool.planets[k];
-        e.position.copy(P.mesh.position);
+    if (this.pn.visible && L.pnR > 0 && W > L.pnR * 0.8) { pool.pn.position.set(0, L.pnR * 0.62, 0); out.push(pool.pn); }
+    for (const B of this.bodies) {
+      if (B.labelA > 0.35 && B.mesh.visible) {
+        const e = B.label;
+        e.priority = state.focus === B.b.id ? 10 : (B.b.minPx > 5 ? 8 : B.b.kind === 'dwarf' ? 5 : 7);
+        e.position.copy(B.pos); e.position.y += B.dispR || 0;
+        e.opacity = B.labelA;
         out.push(e);
       }
-    });
+      for (const M of B.moons) {
+        if (M.labelA > 0.35) { M.label.position.copy(M.pos); M.label.position.y += M.dispR || 0; M.label.opacity = M.labelA; out.push(M.label); }
+      }
+    }
     const ms = L.massScale;
     if (this.asteroids.visible && this.asteroids.material.uniforms.uAlpha.value > 0.3 && W > 2 && W < 120) {
       pool.belt.position.set(0, 0, 2.75 * ms); out.push(pool.belt);
@@ -924,7 +1502,21 @@ export default class SolarSystemScene {
     return out;
   }
 
+  // Load a body's map when it is big enough on screen to matter.
+  _wantTexture(rec, def) {
+    if (rec.tex || !def.tex) return;
+    rec.tex = this._texture(`${def.tex}.jpg`);
+    rec.mat.uniforms.uMap.value = rec.tex.tex;
+    if (def.id === 'earth') {
+      rec.extra = [this._texture('earth_night.jpg'), this._texture('earth_clouds.jpg'), this._texture('earth_spec.jpg')];
+      rec.mat.uniforms.uNight.value = rec.extra[0].tex;
+      rec.mat.uniforms.uClouds.value = rec.extra[1].tex;
+      rec.mat.uniforms.uSpec.value = rec.extra[2].tex;
+    }
+  }
+
   update(state, view) {
+    this._tick(state);
     const t = state.t;
     const cam = view.camera;
     cam.updateMatrixWorld();
@@ -939,30 +1531,22 @@ export default class SolarSystemScene {
     const hCss = bufH / dpr;
     const tanH = Math.tan((cam.fov || 50) * Math.PI / 360);
     const wppAt = (pos) => 2 * this._camPos.distanceTo(pos) * tanH / hCss; // AU per CSS pixel
-
-    // Decorative orbital phase: Earth year = 8 s; reverses when playing backwards, holds when paused.
-    const dt = Math.min(Math.max(view.dt || 0, 0), 0.1);
-    const dir = state.playing ? (state.rate < 0 ? -1 : 1) : 0;
-    this.phase += dt * dir * (2 * Math.PI / EARTH_ORBIT_SECONDS);
+    const dt = this._dt || 0;
 
     const c = this.common;
     c.uOpacity.value = view.opacity;
     c.uDpr.value = dpr;
     c.uViewH.value = bufH;
     c.uTime.value = (state.realTime || 0) % 3600;
-    c.uPhase.value = this.phase;
+    c.uPhase.value = TAU * this.days / 365.25;
     c.uRedden.value = rampLog(t, T_NOW * 2, T_STELLIFEROUS_END);
 
     // ---- Sun
-    const sun = sunState(t);
+    const sun = this._sun;
     const R = sun.R * RSUN_AU;
     const bb = blackbodyRGB(sun.Teff);
     const sunWpp = wppAt(this._zero);
-    // Close-up: below logScale ~11.6 the Sun is drawn enlarged (up to ~0.1 of the view width) so its
-    // surface can be seen; true size would be ~13 px across at the closest zoom. Blends to true size by 11.6.
-    const logS = Math.log10(W * AU);
-    const closeUp = t < T_SUN_WHITE_DWARF ? 1 - smooth(11.0, 11.6, logS) : 0;   // white dwarf stays true-size
-    const Rdisp = Math.max(R, 3 * sunWpp, closeUp * 0.1 * W);
+    const Rdisp = Math.max(R, 3 * sunWpp);
     this._sunR = Rdisp;
     this.sun.visible = sun.alpha > 0.002;
     this.sun.scale.setScalar(Rdisp);
@@ -972,6 +1556,7 @@ export default class SolarSystemScene {
     su.uGran.value = sun.gran;
     su.uDark.value = sun.dark;
     su.uAlpha.value = sun.alpha;
+    su.uPulse.value = 0.35 * sun.pulse;
     su.uInside.value = this._camPos.length() < Rdisp ? 1 : 0;
 
     const glowInt = sun.bright * (1 - sun.dark) * sun.alpha;
@@ -982,19 +1567,31 @@ export default class SolarSystemScene {
     gu.uRadius.value = glowR;
     gu.uCore.value = Rdisp / glowR;
     gu.uCol.value.setRGB(bb[0], bb[1], bb[2]);
-    gu.uInt.value = glowInt;
-    gu.uProm.value = (1 - sun.dark) * smooth(15, 45, Rdisp / sunWpp) * (t < T_SUN_WHITE_DWARF ? 1 : 0);
+    gu.uInt.value = glowInt * (1 + 0.5 * sun.pulse);
+    gu.uProm.value = (1 - sun.dark) * smooth(15, 45, Rdisp / sunWpp) * (t < T_SUN_AGB_TIP ? 1 : 0);
+
+    // Dusty wind of the giant phases: a wide, dim red halo.
+    const wu = this.windMat.uniforms;
+    const windR = Math.max(Rdisp * 9, 30 * sunWpp);
+    this.wind.visible = sun.wind > 0.01 && sun.alpha > 0.01;
+    wu.uRadius.value = windR;
+    wu.uCore.value = Rdisp / windR;
+    wu.uCol.value.setRGB(1.0, 0.42, 0.22);
+    wu.uInt.value = 0.55 * sun.wind;
 
     const lightI = Math.min(2.0, Math.pow(sun.L, 0.25)) * sun.alpha * (1 - sun.dark) * sun.bright;
     this.light.uLightCol.value.setRGB(bb[0] * lightI, bb[1] * lightI, bb[2] * lightI);
+    this.light.uSunPosV.value.set(0, 0, 0).applyMatrix4(cam.matrixWorldInverse);
 
-    // Planetary nebula: physically ~1e4 yr; stretched over ~0.06 dex of log-time so it can be seen.
-    const lt = Math.log10(t);
-    const xpn = (lt - (Math.log10(T_SUN_WHITE_DWARF) - 0.004)) / 0.06;
-    const pnA = smooth(0, 0.08, xpn) * (1 - smooth(0.35, 1, xpn));
+    // Planetary nebula: ejected at the tip of the AGB, expanding at ~20 km/s (4.2 AU per year), lit while
+    // the exposed core is hot and luminous, gone in a few 1e4 yr.
+    const pnAge = (t - T_SUN_AGB_TIP) / YEAR;
+    const pnSpan = (T_SUN_PN_END - T_SUN_AGB_TIP) / YEAR;
+    const pnA = pnAge > 0 ? smooth(0, 0.12, pnAge / pnSpan) * (1 - smooth(0.6, 1.05, pnAge / pnSpan)) : 0;
+    const pnR = pnAge > 0 ? (150 + 4.2 * pnAge) / 0.6 : 0;      // billboard radius; the bright shell sits at 0.6
     this.pn.visible = pnA > 0.002;
-    this.pnMat.uniforms.uInt.value = pnA * 0.9;
-    this.pnMat.uniforms.uRadius.value = 300 + 40000 * Math.pow(clamp01(xpn), 0.8);
+    this.pnMat.uniforms.uInt.value = pnA;
+    this.pnMat.uniforms.uRadius.value = pnR;
 
     // ---- Formation: nebula collapses (T_SUN_FORM - 50 Myr .. T_SUN_FORM), disk clears by +100 Myr.
     const collapse = clamp01((t - (T_SUN_FORM - 50 * MYR)) / (50 * MYR));
@@ -1005,72 +1602,209 @@ export default class SolarSystemScene {
     const nu = this.nebMat.uniforms;
     nu.uCollapse.value = collapse;
     nu.uClear.value = clear;
-    nu.uSpin.value = this.phase + (state.realTime || 0) % 3600 * 0.05;
+    nu.uSpin.value = c.uPhase.value + (state.realTime || 0) % 3600 * 0.05;
     nu.uGas.value = gas;
 
-    // ---- Planets
-    const detach = rampLog(t, T_PLANETS_DETACHED * 1e-2, T_PLANETS_DETACHED);
-    const outward = 1 + 3 * detach;
-    for (const P of this.planets) {
-      const pl = P.pl;
-      const form = smooth(0, 1, (t - (T_SUN_FORM + pl.form[0] * MYR)) / ((pl.form[1] - pl.form[0]) * MYR));
-      let aScale, vis;
-      if (pl.engulf) {
-        // Engulfed by the red giant (Mercury, Venus and, per Schroeder & Smith 2008, Earth via tidal drag).
-        const ratio = sun.Rmax * RSUN_AU / pl.a;
-        aScale = 1 - 0.15 * smooth(0.6, 0.98, ratio);
-        vis = 1 - smooth(0.8, 0.98, ratio);
-      } else {
-        aScale = 1 / sun.M;  // adiabatic mass loss: a ∝ 1/M
-        vis = 1;
-      }
-      aScale *= outward;
-      // Fade a planet out when its orbit is tiny in the frame; orbit lines also fade when far outside the frame.
-      const zoomFade = 1 - smooth(pl.a * 25, pl.a * 150, W);
-      const lineFade = (1 - smooth(pl.a * 12, pl.a * 60, W)) * (1 - smooth(W * 0.9, W * 1.7, pl.a * aScale));
-      vis *= form * (1 - detach);
-      const alpha = vis * zoomFade;
+    // ---- Planets and moons
+    const detach = this._detach;
+    const gp = this.pGlow.geometry.attributes;
+    const focusB = this.byId[state.focus];
+    const origin = this._dotOrigin;
+    if (focusB) origin.copy(focusB.pos); else origin.set(0, 0, 0);
+    this.pGlow.position.copy(origin);
+    const setDot = (k, pos, a) => {
+      gp.position.array[k * 3] = pos.x - origin.x; gp.position.array[k * 3 + 1] = pos.y - origin.y; gp.position.array[k * 3 + 2] = pos.z - origin.z;
+      gp.aStar.array[k * 4 + 1] = a;
+    };
+    const es = earthState(t, this._earth);
 
-      const Mn = pl.M0 * DEG + this.phase * Math.pow(pl.a, -1.5);
-      const E = solveKepler(((Mn % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), pl.e);
-      const xo = pl.a * (Math.cos(E) - pl.e) * aScale, yo = P.bq * Math.sin(E) * aScale;
-      const m = P.mesh;
-      m.position.set(P.P.x * xo + P.Q.x * yo, P.P.y * xo + P.Q.y * yo, P.P.z * xo + P.Q.z * yo);
+    for (const B of this.bodies) {
+      const b = B.b;
+      const isFocus = focusB === B;
+      // Fade a planet out when its orbit is tiny in the frame (unless it is what we are looking at).
+      const zoomFade = isFocus ? 1 - smooth(b.a * 400, b.a * 3000, W) : 1 - smooth(b.a * 25, b.a * 150, W);
+      const lineFade = (1 - smooth(b.a * 12, b.a * 60, W)) * (1 - smooth(W * 0.9, W * 1.7, b.a * B.aScale)) * (b.kind === 'dwarf' ? 0.6 : 1);
+      const alpha = B.vis * zoomFade;
+      const m = B.mesh;
+      m.position.copy(B.pos);
       m.visible = alpha > 0.002;
-      const k = this.planets.indexOf(P);
-      const gp = this.pGlow.geometry.attributes;
-      gp.position.array[k * 3] = m.position.x; gp.position.array[k * 3 + 1] = m.position.y; gp.position.array[k * 3 + 2] = m.position.z;
-      gp.aStar.array[k * 4 + 1] = 0;
-      P.labelA = alpha;
+      B.labelA = alpha;
+      setDot(B.dot, B.pos, 0);
+      const wpp = wppAt(B.pos);
+      const grow = 0.4 + 0.6 * B.form;
+      const rad = Math.max(B.Req * grow, b.minPx * wpp);
+      const px = rad / wpp;
+      B.px = px; B.dispR = rad;
+      // Spin: true sense and ratio, but never faster than one turn in ~12 s.
+      const dSpin = TAU * this._dDays * 24 / b.rot;
+      B.spin += Math.max(-0.5 * dt, Math.min(0.5 * dt, dSpin));
+      m.quaternion.copy(B.qPole).multiply(this._q.setFromAxisAngle(this._yAxis, B.spin));
+      const u = B.mat.uniforms;
+      u.uAlpha.value = alpha;
       if (m.visible) {
-        const wpp = wppAt(m.position);
-        const rad = Math.max(P.Rau * (0.4 + 0.6 * form), pl.minPx * wpp);
-        m.scale.setScalar(rad);
-        P.mat.uniforms.uFlat.value = 1 - smooth(4, 14, rad / wpp);
-        gp.aStar.array[k * 4 + 1] = 0.9 * alpha * (1 - smooth(6, 20, rad / wpp)) * Math.min(1, 0.25 + lightI);
-        m.rotation.set(0, (state.realTime || 0) * pl.spin % (2 * Math.PI), pl.tilt * DEG);
+        m.scale.set(rad, rad * (1 - (b.f || 0)), rad);
+        if (px > 5 || isFocus) this._wantTexture(B, b);
+        u.uHasMap.value = B.tex && B.tex.ready ? 1 : 0;
+        u.uFlat.value = 1 - smooth(4, 14, px);
+        u.uDetail.value = 0.16 * smooth(250, 1200, px);
+        setDot(B.dot, B.pos, 0.9 * alpha * (1 - smooth(6, 20, px)) * Math.min(1, 0.25 + lightI));
+        // Heat: forming rocky worlds are molten; a red giant Sun melts them again.
+        const flux = sun.L / Math.max(1e-6, B.pos.lengthSq());
+        const scorch = smooth(2.5, 3.3, Math.log10(Math.max(flux, 1e-9)));
+        let molten = Math.max((1 - smooth(0.55, 1, B.form)) * (B.mat.defines.GAS ? 0 : 1), B.mat.defines.GAS ? 0 : scorch);
+        if (b.id === 'earth') {
+          molten = Math.max(molten, es.molten);
+          if (B.extra) u.uHasExtra.value = B.extra.every((e) => e.ready) ? 1 : 0;
+          u.uIce.value = es.ice; u.uLife.value = es.life; u.uOcean.value = es.ocean * (1 - molten); u.uCloud.value = es.cloud;
+          u.uWarp.value = es.warp; u.uLand.value = es.land; u.uCity.value = es.city; u.uHazeAmt.value = es.haze;
+          u.uAtm.value = b.atm.k * es.atm * (1 - 0.7 * molten);
+        }
+        if (b.id === 'mars') {
+          const age = (t - T_SUN_FORM) / GYR;
+          u.uWater.value = 0.9 * smooth(0.25, 0.45, age) * (1 - smooth(0.9, 1.2, age));
+        }
+        u.uMolten.value = molten;
+        // Sun direction and camera in the body's own frame, for ring shadows.
+        if (B.rings.length || B.mat.defines.RINGSHADOW) {
+          this._q2.copy(m.quaternion).invert();
+          const sL = this._v3.copy(B.pos).multiplyScalar(-1).normalize().applyQuaternion(this._q2);
+          if (B.mat.defines.RINGSHADOW) u.uSunDirL.value.copy(sL);
+          for (const Rg of B.rings) Rg.mat.uniforms.uSunDirL.value.copy(sL);
+          const cL = this._v3.copy(this._camPos).sub(B.pos).applyQuaternion(this._q2);
+          for (const Rg of B.rings) Rg.mat.uniforms.uCamL.value.copy(cL);
+        }
       }
-      P.mat.uniforms.uAlpha.value = alpha;
-      if (P.ringMat) P.ringMat.uniforms.uAlpha.value = alpha;
-      P.line.scale.setScalar(aScale);
-      P.lineMat.opacity = 0.6 * vis * lineFade * view.opacity;
-      P.line.visible = P.lineMat.opacity > 0.002;
-    }
+      if (B.atmo) {
+        B.atmo.visible = m.visible && px > 12;
+        const au = B.atmo.material.uniforms;
+        au.uAlpha.value = alpha * smooth(12, 40, px);
+        if (b.id === 'earth') au.uAtm.value = b.atm.k * es.atm * (1 - 0.5 * u.uMolten.value);
+      }
+      for (const Rg of B.rings) {
+        let life = 1;
+        const ru = Rg.mat.uniforms;
+        if (Rg.ring.main) {
+          // Saturn's rings may be young and short-lived (Iess et al. 2019; O'Donoghue et al. 2019).
+          life = smooth(T_NOW - 0.45 * GYR, T_NOW - 0.3 * GYR, t) * (1 - smooth(T_NOW + 0.1 * GYR, T_NOW + 0.4 * GYR, t));
+          if (px > 8 && Rg.tex === null) { Rg.tex = this._texture('saturn_ring.png'); ru.uRingMap.value = Rg.tex.tex; u.uRingMap.value = Rg.tex.tex; }
+          ru.uHasMap.value = Rg.tex && Rg.tex.ready ? 1 : 0;
+          u.uRingA.value = ru.uHasMap.value * life;
+          u.uRingR.value.copy(ru.uRingR.value);
+        } else if (Rg.ring.debris) {
+          const since = (t - T_MOON_IMPACT) / MYR;
+          life = smooth(-0.3, 0.3, since) * (1 - smooth(4, 14, since));
+          ru.uHot.value = 1.2 * (1 - smooth(2, 12, since));
+        } else {
+          life = smooth(30, 120, px);       // faint dusty rings only show in a close view
+        }
+        ru.uAlpha.value = alpha * life;
+        Rg.mesh.visible = m.visible && alpha * life > 0.003 && px > 3;
+      }
+      B.line.scale.setScalar(B.aScale);
+      // Hide the focus body's own orbit line in a close-up (it would be a line through the picture).
+      const ownLine = isFocus ? 1 - smooth(8, 40, px) * 0.85 : 1;
+      B.lineMat.opacity = 0.6 * B.vis * lineFade * ownLine * view.opacity;
+      B.line.visible = B.lineMat.opacity > 0.002;
 
-    this.pGlow.geometry.attributes.position.needsUpdate = true;
-    this.pGlow.geometry.attributes.aStar.needsUpdate = true;
+      // ---- moons
+      const sysPx = B.outerMoon * B.aScale / wpp;
+      const showSys = m.visible && sysPx > 5;
+      for (const M of B.moons) {
+        const mo = M.m;
+        let exist = 1;
+        let aM = M.aAU;
+        let mMolten = 0;
+        if (mo.id === 'moon') {
+          // Tidal recession, a ~ (time since the impact)^(2/13) for constant tidal lag, pinned to today's distance.
+          const since = (t - T_MOON_IMPACT) / MYR;
+          exist = smooth(3, 9, since);
+          aM = Math.max(3.8 * B.Rau, M.aAU * Math.pow(Math.max(since, 1e-3) / ((T_NOW - T_MOON_IMPACT) / MYR), 2 / 13));
+          mMolten = 1 - smooth(10, 120, since);
+        } else if (mo.id === 'phobos') {
+          exist = 1 - smooth(T_NOW + 30 * MYR, T_NOW + 50 * MYR, t);   // spirals in and breaks up (Black & Mittal 2015)
+        } else if (mo.id === 'triton') {
+          exist = 1 - smooth(T_NOW + 3.4 * GYR, T_NOW + 3.6 * GYR, t); // tidal decay (Chyba et al. 1989)
+        }
+        const mAlpha = alpha * exist;
+        const aPx = aM / wpp;
+        const want = showSys && mAlpha > 0.002 && aPx > (mo.minor ? 40 : 5);
+        M.mesh.visible = want;
+        M.labelA = 0;
+        M.line.visible = false;
+        setDot(M.dot, B.pos, 0);
+        if (!want) continue;
+        // Orbit plane: the planet's equator (the ecliptic for the Moon), tilted by the moon's inclination.
+        const q = M.qOrb;
+        if (mo.ecliptic) q.identity(); else q.copy(B.qPole);
+        q.multiply(this._q.setFromAxisAngle(this._yAxis, M.node)).multiply(this._q.setFromAxisAngle(this._xAxis, mo.i * DEG));
+        const Mn = M.phase0 + TAU * this.days / mo.P;
+        let nuA = Mn, r = aM;
+        if (mo.e > 0.01) {
+          const E = solveKepler(((Mn % TAU) + TAU) % TAU, mo.e);
+          nuA = 2 * Math.atan2(Math.sqrt(1 + mo.e) * Math.sin(E / 2), Math.sqrt(1 - mo.e) * Math.cos(E / 2));
+          r = aM * (1 - mo.e * Math.cos(E));
+        }
+        M.pos.set(Math.cos(nuA) * r, 0, -Math.sin(nuA) * r).applyQuaternion(q).add(B.pos);
+        M.mesh.position.copy(M.pos);
+        // Tidally locked: the same face towards the planet.
+        M.mesh.quaternion.copy(q).multiply(this._q.setFromAxisAngle(this._yAxis, nuA + Math.PI));
+        const mwpp = wppAt(M.pos);
+        const minPx = mo.minPx || 1.4;
+        const mrad = Math.max(M.Rau, minPx * mwpp);
+        const mpx = mrad / mwpp;
+        M.dispR = mrad;
+        M.mesh.scale.setScalar(mrad);
+        const mu = M.mat.uniforms;
+        const fadeIn = smooth(mo.minor ? 40 : 5, mo.minor ? 90 : 14, aPx);
+        mu.uAlpha.value = mAlpha * fadeIn;
+        if (mpx > 5) this._wantTexture(M, mo);
+        mu.uHasMap.value = M.tex && M.tex.ready ? 1 : 0;
+        mu.uFlat.value = 1 - smooth(3, 10, mpx);
+        mu.uDetail.value = 0.16 * smooth(250, 1200, mpx);
+        mu.uMolten.value = mMolten;
+        setDot(M.dot, M.pos, 0.8 * mAlpha * fadeIn * (1 - smooth(4, 12, mpx)) * Math.min(1, 0.25 + lightI));
+        if (M.atmo) {
+          M.atmo.visible = mpx > 12;
+          M.atmo.material.uniforms.uAlpha.value = mAlpha * smooth(12, 40, mpx);
+        }
+        M.labelA = mAlpha * smooth(mo.minor ? 110 : 16, mo.minor ? 180 : 30, aPx) ;
+        // Orbit line while the orbit is a comfortable size on screen.
+        const la = mAlpha * smooth(mo.minor ? 80 : 10, mo.minor ? 160 : 30, aPx) * (1 - smooth(W * 1.2, W * 4, aM)) * (mo.minor ? 0.25 : 0.45);
+        if (la > 0.004) {
+          M.line.visible = true;
+          M.line.position.copy(B.pos);
+          M.line.quaternion.copy(q);
+          M.line.scale.setScalar(aM);
+          M.line.material.opacity = la * view.opacity;
+        }
+      }
+      if (B.swarm) {
+        const sp = B.swarm.userData.rMax / wpp;
+        const sa = alpha * 0.7 * smooth(30, 120, sp) * (1 - smooth(W * 1.5, W * 6, B.swarm.userData.rMax));
+        B.swarm.visible = sa > 0.003;
+        if (B.swarm.visible) {
+          B.swarm.position.copy(B.pos);
+          B.swarm.material.uniforms.uAlpha.value = sa;
+          B.swarm.userData.phase.value = TAU * this.days / 365.25 * B.swarm.userData.k;
+        }
+      }
+    }
+    gp.position.needsUpdate = true;
+    gp.aStar.needsUpdate = true;
 
     // ---- Small bodies
     const giants = smooth(0, 1, (t - T_SUN_FORM) / (40 * MYR));
     const terr = smooth(0, 1, (t - T_SUN_FORM - 5 * MYR) / (95 * MYR));
     const oortForm = smooth(0, 1, (t - T_SUN_FORM) / (1 * GYR));
-    const massScale = outward / sun.M;
+    const massScale = (1 + 3 * detach) / sun.M;
     const setBody = (pts, a, scale) => {
       pts.visible = a > 0.002;
       pts.material.uniforms.uAlpha.value = a;
       pts.material.uniforms.uScale.value = scale;
     };
-    setBody(this.asteroids, 0.8 * terr * (1 - detach) * (1 - smooth(150, 1000, W)), massScale);
+    // Hide the belts in a planet close-up: a few stray points across the picture read as dust on the lens.
+    const closeHide = smooth(0.02, 0.4, W);
+    setBody(this.asteroids, 0.8 * terr * (1 - detach) * (1 - smooth(150, 1000, W)) * closeHide, massScale);
     setBody(this.kuiper, 0.7 * giants * (1 - detach) * (1 - smooth(1500, 12000, W)) * smooth(2, 12, W), massScale);
     setBody(this.oort, 0.55 * oortForm * (1 - detach) * smooth(800, 8000, W), massScale);
 
@@ -1078,17 +1812,15 @@ export default class SolarSystemScene {
     const pop = starPopulation(t);
     this.skyMat.uniforms.uAlpha.value = pop * 0.9;
     this.sky.visible = pop > 0.002;
+    this.domeMat.uniforms.uAlpha.value = pop * (this._mw.ready ? 1 : 0) * 0.85;
+    this.dome.visible = this.domeMat.uniforms.uAlpha.value > 0.002;
     const nearA = pop * smooth(2e4, 2e5, W);
     this.nearMat.uniforms.uAlpha.value = nearA;
     this.nearStars.visible = nearA > 0.002;
 
-    // ---- Primordial plasma (before recombination the universe is an opaque glowing fog)
     const pg = plasmaGlow(state);
-    this._lab.sun = sun; this._lab.massScale = massScale; this._lab.nearA = nearA; this._lab.W = W; this._lab.t = t;
-    this._lab.plasma = pg.a;
-    this.plasma.visible = pg.a > 0.002;
-    this.plasmaMat.uniforms.uInt.value = pg.a;
-    this.plasmaMat.uniforms.uCol.value.setRGB(pg.col[0], pg.col[1], pg.col[2]);
+    const L = this._lab;
+    L.sun = sun; L.massScale = massScale; L.nearA = nearA; L.W = W; L.t = t; L.plasma = pg.a; L.pnR = pnR * 0.6;
   }
 
   dispose() {
@@ -1099,6 +1831,8 @@ export default class SolarSystemScene {
     });
     geos.forEach((g) => g.dispose());
     mats.forEach((m) => m.dispose());
+    this._textures.forEach((e) => { if (e.tex) e.tex.dispose(); });
+    this._textures.clear();
     this.scene.clear();
   }
 }
