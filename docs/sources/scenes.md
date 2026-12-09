@@ -199,6 +199,6 @@ Nothing in scope is left unverified.
 
 | Claim | Source | Verified at | Result |
 |---|---|---|---|
-| NEAR_STARS spectral types | gray2003, gray2006, kirkpatrick1991 | NStars titles checked via the arXiv API; Kirkpatrick 1991 via ADS. Used only to pick a drawn colour | verified |
+| NEAR_STARS spectral types | gray2003, gray2006, kirkpatrick1991 | Sources named: NStars for the stars earlier than M0 (Alpha Cen, Sirius, Procyon, Eps Eri, Tau Cet, 61 Cyg: six), Kirkpatrick et al. 1991 for the M dwarfs incl. Lalande 21185. Titles checked; per-star types not yet compared against the paper tables (VizieR unreachable). Used only to pick a drawn colour | illustrative |
 | Nearest stars at measured positions and distances | gaia2023, vanleeuwen2007 | https://arxiv.org/abs/2208.00211 ; https://arxiv.org/abs/0708.1752 (titles checked via the arXiv API) | verified |
 | Star colours from mean temperature per spectral type | pecaut2013 | https://arxiv.org/abs/1307.2657 (title and authors); https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt (table fetched) | verified |
