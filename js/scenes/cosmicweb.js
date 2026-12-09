@@ -503,7 +503,7 @@ void main() {
   starCol = mix(starCol, vec3(1.0, 0.40, 0.20), uRedden);
 
   float gasA = uGas * (0.26 + 0.4 * dens) * (0.35 + 1.3 * rank * rank);
-  float starA = lit * uBright * mix(1.6, 0.03 + 0.55 * dens * sqrt(dens) + 0.6 * knot, clamp(uGrowth * 1.5, 0.0, 1.0)) * twinkle;
+  float starA = lit * uBright * mix(1.6, 0.03 + 0.55 * dens * sqrt(dens) + 0.6 * knot, clamp(uGrowth * 5.0 - 0.15, 0.0, 1.0)) * twinkle;
 
   // Geometry masks: soft edge of the ball, inner edge of the far field, the particle horizon (nothing beyond
   // it has been seen yet), the future fade from the outside in, and anything too close to the camera.
@@ -798,7 +798,7 @@ export default class CosmicWebScene {
     u.uMaxPx.value = 26 * pr;
     u.uCamDist.value = cam ? Math.max(1e-6, cam.position.length()) : 1000;
     u.uTime.value = state.realTime % 1000;
-    u.uExpo.value = Math.min(7, Math.pow(450 / W, 0.9));   // exposure: wide views integrate more light per pixel
+    u.uExpo.value = Math.min(7, Math.pow(450 / W, 0.9)) * Math.min(1, Math.pow(view.aspect || 1, 0.8));   // exposure: wide views integrate more light per pixel
     u.uFog.value = 1.2 + 1.5 * smooth(3000, 20000, W);
 
     // Structure growth (comoving): D(t) from cosmology, clamped against bad values.
@@ -883,9 +883,10 @@ export default class CosmicWebScene {
       this.bar.scale.set(Lc, vert * 0.008, 1);
       this.bar.position.copy(this._up).multiplyScalar(-0.24 * vert);
       this.bar.material.opacity = 0.75 * op;
-      this._barLabel.position.copy(this.bar.position).addScaledVector(this._right, -0.5 * Lc).addScaledVector(this._up, 0.03 * vert);
+      const narrow = (view.cssWidth || 1000) < 600;
+      this._barLabel.position.copy(this.bar.position).addScaledVector(this._right, narrow ? -0.44 * horiz : -0.5 * Lc).addScaledVector(this._up, 0.03 * vert);
       this._barLabel.opacity = op;
-      const key = Lmly + '|' + Math.round(logA * 40);
+      const key = Lmly + '|' + Math.round(logA * 40) + (narrow ? 'n' : '');
       if (key !== this._barKey) {
         this._barKey = key;
         const now = fmtLy(Math.log10(Lmly) + 6);
@@ -893,7 +894,9 @@ export default class CosmicWebScene {
           this._barLabel.text = now;
           this.caption = 'A map, not a photograph: every place is shown at the same moment, with the expansion of space divided out.';
         } else {
-          this._barLabel.text = now + ' today, ' + fmtLy(Math.log10(Lmly) + 6 + logA) + (logA < 0 ? ' then' : ' by now');
+          const then = fmtLy(Math.log10(Lmly) + 6 + logA);
+          this._barLabel.text = narrow ? (now + ' today, ' + then + ' here').replace(/ light-years/g, ' ly').replace(/illion/g, 'n')
+            : now + ' today, ' + then + (logA < 0 ? ' then' : ' at this time');
           this.caption = 'Expansion is divided out of this map. Space is ' + fmtFactor(Math.abs(logA)) + (logA < 0 ? ' times smaller than today.' : ' times larger than today.');
         }
       }
