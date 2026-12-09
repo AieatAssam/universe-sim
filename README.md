@@ -76,7 +76,7 @@ Zoomed all the way out, the simulation shows the whole observable universe with 
 
 ## The research behind it
 
-Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 86 references. Among them:
+Tap **Explain** in any era for a plain-language account, the key numbers, what you are looking at, what the picture gets wrong on purpose, and the papers it rests on. There are 21 eras and 99 references. Among them:
 
 - Expansion history, ages, temperatures and horizons: Planck 2018, with the size of space at each era derived from it.
 - The Hubble tension: 67.4 km/s/Mpc from Planck, 73.0 from SH0ES (Riess et al. 2022), 70.4 from the Chicago-Carnegie programme with Hubble and JWST (Freedman et al. 2025).

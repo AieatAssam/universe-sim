@@ -28,7 +28,7 @@ export const T_EQUALITY = 51000 * YEAR; // matter-radiation equality, z_eq = 338
 export const T_RECOMB = 372000 * YEAR;  // last scattering, z* = 1089.8 (Planck 2018); time derived
 export const T_FIRST_STARS = 1.0e8 * YEAR;      // cosmic dawn: first stars at z ~ 20-30 (Bromm 2013); z = 30 is 99 Myr (derived)
 export const T_MOMZ14 = 2.8e8 * YEAR;           // MoM-z14, z = 14.44, 280 Myr after the Big Bang (Naidu+ 2026); 283 Myr derived
-export const T_REION_END = 1.0e9 * YEAR;        // reionization all but complete: z = 5.7 (derived). Bosman+ 2022 find it ends by z = 5.3 (1.09 Gyr)
+export const T_REION_END = 1.09e9 * YEAR;       // reionization complete by z = 5.3 (Bosman et al. 2022, arXiv:2108.03699); 1.09 Gyr in this model (derived)
 export const T_MW_DISK = 0.8 * GYR;             // Milky Way thick disk starts forming 13 Gyr ago, 0.8 Gyr after the Big Bang (Xiang & Rix 2022)
 export const T_SF_PEAK = 3.5 * GYR;             // cosmic star-formation peak, ~3.5 Gyr after the Big Bang at z ~ 1.9 (Madau & Dickinson 2014)
 export const T_SUN_FORM = 9.22 * GYR;           // 4.567 Gyr ago: oldest solids 4567.30 +/- 0.16 Myr (Connelly+ 2012)
