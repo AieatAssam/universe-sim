@@ -467,7 +467,7 @@ export const ERAS = [
     views: everywhere('The flash of reheating, then a soup of quarks, gluons and leptons. Quarks are drawn red, green and blue, the usual labels for their strong charge and not real colours. Everything streaks at the speed of light until the Higgs field switches on near 10⁻¹¹ s.' + SYMBOLS),
     refs: ['donofrio2016', 'atlas2012', 'cms2012', 'cernhiggs2026', 'cernqgp2026', 'cyburt2016', 'pdg2024', 'planck2018', 'fixsen2009'],
     liberties: [
-      'Particles are symbols: far fewer and vastly larger than real ones. The real plasma would look perfectly smooth.',
+      'Particles are symbols: far fewer and vastly larger than real ones. The real plasma would look perfectly smooth; the faint mottling in the white glow just after reheating is inflation’s ripple pattern made visible (the real ripples were about one part in 100,000).',
       'Quark colours are labels for the strong charge, not real colours. The true brightness would be blinding; it is compressed to fit a screen.',
       'Particles drift apart to show space expanding, at a tiny fraction of the true stretch.',
     ],

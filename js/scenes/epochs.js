@@ -418,7 +418,9 @@ void main() {
       c = mix(c, ic, uInfl);
       // reheating: the frozen pattern lights up, brightest ridges first, then everything
       float fa = clamp(uFlash * (0.55 + 1.3 * v) - 0.12 * (1.0 - uFlash), 0.0, 1.0);
-      c = mix(c, vec3(1.0, 0.99, 0.96), fa * fa * (3.0 - 2.0 * fa));
+      // The ripples survive reheating as density differences of ~1 part in 100,000 (exaggerated here) that seed all later structure.
+      vec3 hot = vec3(1.0, 0.99, 0.96) * (0.9 + 0.1 * smoothstep(0.25, 0.75, v)) + vec3(0.0, 0.01, 0.04) * ridge;
+      c = mix(c, hot, fa * fa * (3.0 - 2.0 * fa));
     }
     // keep the readout legible over busy patterns: a soft shade in the top-left corner
     vec2 q0 = (gl_FragCoord.xy / uRes - vec2(0.0, 1.0)) * vec2(uRes.x / uRes.y, 1.0);
