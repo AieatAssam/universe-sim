@@ -123,3 +123,9 @@ Every era's Explain sheet lists the liberties its picture takes. The main ones:
 Planet and moon maps: Solar System Scope (CC BY 4.0), Steve Albers (NOAA Science On a Sphere, from NASA, JPL and USGS mission data) and Björn Jónsson. Details in [`vendor/textures/CREDITS.md`](vendor/textures/CREDITS.md).
 
 three.js (MIT), Spectral and Archivo (SIL Open Font Licence) are included in `vendor/`.
+
+three.js is r188. npm no longer ships a minified build, so `vendor/three.module.min.js` is bundled from the `three` package. To rebuild it, run this in a folder where `three@0.188.0` is installed, then copy the result and the package's `LICENSE` into `vendor/`:
+
+```bash
+npx esbuild@0.28.2 node_modules/three/build/three.module.js --bundle --format=esm --minify --legal-comments=inline --outfile=three.module.min.js
+```
